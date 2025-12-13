@@ -1,0 +1,10 @@
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: example-pubsub-auth
+  namespace: vector
+spec:
+  secretTargetRef:
+  - parameter: GoogleApplicationCredentials
+    name: example-log-subscription
+    key: example-service-account.json 
