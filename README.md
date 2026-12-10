@@ -2,7 +2,7 @@
 
 데이터 파이프라인을 구축하고 운영하면서 해결한 문제와 판단 근거를 정리했습니다. 로그 수집과 적재, 배치 운영, 데이터 접근 권한, 사내 AI 도구와 관측 환경을 다룹니다.
 
-각 프로젝트에는 맡은 범위와 검증 결과를 적었습니다. 최근 업무의 상태는 2026-12-02 정리 자료를 기준으로 하며, 진행 중인 전환과 예상 효과는 완료 성과와 구분했습니다.
+각 프로젝트에는 맡은 범위와 검증 결과를 적었습니다. 상태와 수치는 프로젝트별로 명시한 기간과 자료를 기준으로 하며, 진행 중인 전환과 예상 효과는 완료 성과와 구분했습니다.
 
 ---
 
@@ -121,6 +121,16 @@ Airflow 2.11의 활성 DAG 63개를 옮기고 배치 리소스와 대기 병목�
 * 09-15와 09-16 비교에서 node-hours 약 10% 감소, 태스크/node-hour 약 37% 증가
 * 대용량 XCom과 유지보수 중 중복 적재 방지는 후속 과제
 
+### 13. [PR 변경 이유를 기록하고 검색하는 개발 맥락 플랫폼](projects/13-development-context)
+
+머지된 PR의 변경 이유와 결정 이력을 기록하고 동료와 AI 에이전트가 MCP로 검색하는 플랫폼을 설계하고 운영했습니다.
+
+* 세션 단위 PoC를 PR 단위로 재설계하고 수집, 맥락 생성, 검색 UI와 MCP 구현
+* 근거 부족 상태와 출처를 표시하고 작성자가 보강할 수 있는 흐름 구성
+* 맥락 66건, 질의 25개 평가에서 Recall@5 0.96 유지, MRR 0.92에서 0.94로 개선
+* 개인 동의 기반 발췌, 마스킹, 회사 계정 인증과 보관 기한 적용
+* 서비스 운영과 Orca 플러그인 로컬 PoC를 구분. 팀 배포와 백업은 완료 범위에서 제외
+
 ---
 
 ## 정량적 성과
@@ -151,9 +161,10 @@ Airflow 2.11의 활성 DAG 63개를 옮기고 배치 리소스와 대기 병목�
 
 * **Cloud**: GCP(GKE, Pub/Sub, BigQuery, GCS, Cloud Build), AWS
 * **Streaming / Log**: Kafka, Kafka Connect, Java SMT, Vector, Fluent-Bit, Logstash, Elasticsearch, Kibana
-* **Data / ETL**: Airflow, Embulk, BigQuery, PostgreSQL, Cloud SQL, PgBouncer
+* **Data / ETL**: Airflow, Embulk, BigQuery, PostgreSQL, Cloud SQL, PgBouncer, SQLite(WAL, FTS5)
 * **Kubernetes / DevOps**: Helm, ArgoCD, Argo Rollouts, KEDA, GitOps, Terraform
 * **AI / AX**: Claude Team Plan, MCP (Model Context Protocol), MCP Apps, LiteLLM Proxy
+* **Development Context**: Claude API, FastAPI, GitHub REST API, Slack Bolt, BM25
 * **Observability / Analytics**: OpenTelemetry, ClickHouse, HyperDX, GCS Parquet, BigQuery Mart, Looker
 * **AI Platform Operations**: KEDA, Cloud Armor, IAP, PgBouncer, Multi-region fallback
 * **Language**: Python, Java, SQL, Shell, Google Apps Script

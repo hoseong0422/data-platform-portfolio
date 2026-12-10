@@ -2267,5 +2267,168 @@
       }
     ],
     "note": "Logical index phases, not separate hardware tiers. Policy rollout starts with older indexes and expands gradually."
+  },
+  {
+    "slug": "development-context",
+    "title": "PR development context collection and retrieval",
+    "note": "Evidence-based PR context, opt-in excerpts and reviewed Slack summaries. Generalized service names.",
+    "nodes": [
+      {
+        "id": "github",
+        "col": 0,
+        "row": 0,
+        "icon": "github",
+        "name": "GitHub",
+        "role": "merged PR source"
+      },
+      {
+        "id": "poller",
+        "col": 1,
+        "row": 0,
+        "icon": "python",
+        "name": "PR collector",
+        "role": "API re-fetch / job queue"
+      },
+      {
+        "id": "agent",
+        "col": 2,
+        "row": 0,
+        "icon": "claude",
+        "name": "Context agent",
+        "role": "evidence / revision"
+      },
+      {
+        "id": "store",
+        "col": 3,
+        "row": 0,
+        "icon": "sqlite",
+        "name": "SQLite",
+        "role": "WAL / revision history"
+      },
+      {
+        "id": "read",
+        "col": 4,
+        "row": 0,
+        "icon": "search",
+        "name": "MCP / Web UI",
+        "role": "search / PR details"
+      },
+      {
+        "id": "hook",
+        "col": 0,
+        "row": 1,
+        "icon": "claude",
+        "name": "Opt-in hook",
+        "role": "selected session excerpt"
+      },
+      {
+        "id": "mask",
+        "col": 1,
+        "row": 1,
+        "icon": "filter",
+        "name": "Input filter",
+        "role": "allowlist / masking"
+      },
+      {
+        "id": "slack",
+        "col": 2,
+        "row": 1,
+        "icon": "slack",
+        "name": "Slack",
+        "role": "invited public channels"
+      },
+      {
+        "id": "adopt",
+        "col": 3,
+        "row": 1,
+        "icon": "check",
+        "name": "Reviewed summary",
+        "role": "adopted threads only"
+      },
+      {
+        "id": "users",
+        "col": 4,
+        "row": 1,
+        "icon": "user",
+        "name": "People / agents",
+        "role": "authenticated access"
+      }
+    ],
+    "groups": [
+      {
+        "name": "GKE / development context service",
+        "kind": "gcp",
+        "nodes": [
+          "poller",
+          "agent",
+          "store",
+          "read"
+        ]
+      },
+      {
+        "name": "Developer opt-in",
+        "kind": "",
+        "nodes": [
+          "hook",
+          "mask"
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "from": "github",
+        "to": "poller",
+        "kind": "e",
+        "label": "poll"
+      },
+      {
+        "from": "poller",
+        "to": "agent",
+        "kind": "e",
+        "label": "PR data"
+      },
+      {
+        "from": "agent",
+        "to": "store",
+        "kind": "e",
+        "label": "revision"
+      },
+      {
+        "from": "store",
+        "to": "read",
+        "kind": "e",
+        "label": "retrieve"
+      },
+      {
+        "from": "hook",
+        "to": "mask",
+        "kind": "n",
+        "label": "extract"
+      },
+      {
+        "from": "mask",
+        "to": "agent",
+        "kind": "n",
+        "label": "ID token"
+      },
+      {
+        "from": "slack",
+        "to": "adopt",
+        "kind": "n",
+        "label": "summarize"
+      },
+      {
+        "from": "adopt",
+        "to": "store",
+        "kind": "n",
+        "label": "adopt"
+      },
+      {
+        "from": "users",
+        "to": "read",
+        "kind": "n",
+        "label": "query"
+      }
+    ]
   }
 ]

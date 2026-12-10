@@ -48,6 +48,7 @@ uv pip install --python /tmp/portfolio-diagram-env/bin/python playwright
 | Data-platform observability | [HTML](../../assets/diagrams/observability-platform.html) | [PNG](../../assets/diagrams/observability-platform.png) | [PNG](../../assets/diagrams/observability-platform-dark.png) |
 | Airflow 3 task isolation and capacity controls | [HTML](../../assets/diagrams/airflow3-runtime.html) | [PNG](../../assets/diagrams/airflow3-runtime.png) | [PNG](../../assets/diagrams/airflow3-runtime-dark.png) |
 | Elasticsearch index lifecycle policy | [HTML](../../assets/diagrams/elasticsearch-ilm.html) | [PNG](../../assets/diagrams/elasticsearch-ilm.png) | [PNG](../../assets/diagrams/elasticsearch-ilm-dark.png) |
+| PR development context collection and retrieval | [HTML](../../assets/diagrams/development-context.html) | [PNG](../../assets/diagrams/development-context.png) | [PNG](../../assets/diagrams/development-context-dark.png) |
 
 ## 라이선스와 출처
 
