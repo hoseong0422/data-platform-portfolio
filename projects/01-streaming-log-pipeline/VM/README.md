@@ -7,7 +7,12 @@
 
 ## 데이터 파이프라인 구조
 
-![image.png](img/image.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../../assets/diagrams/vm-log-pipeline-dark.png">
+  <img src="../../../assets/diagrams/vm-log-pipeline.png" alt="VM 로그 수집과 Kafka, Elasticsearch, GCS, BigQuery 적재 경로">
+</picture>
+
+[다이어그램 HTML 원본](../../../assets/diagrams/vm-log-pipeline.html)
 
 - 서버에서 생성된 로그는 Logstash를 통해 Kafka Cluster로 메시지를 전송했고, 웹/앱에서 생성된 로그는 Lumberjack을 통해 Kafka REST로 메시지를 Producing하는 파이프라인으로 구성되어 있었습니다.
 - Kafka Topic으로 구분된 메시지는 ELK Stack을 활용해 로그를 조회하고, 백업 및 분석을 위해 파일로 저장한 뒤 GCS 또는 BigQuery로 적재되는 구조였습니다.
@@ -133,3 +138,7 @@ rm $file_path
 1. 각 서버의 Logstash가 기존 데이터 파이프라인과 신규 데이터 파이프라인에 동시에 로그를 적재하도록 구성했습니다.
 2. Kibana, BigQuery, GCS에 적재된 로그를 상호 비교하여 데이터 정합성을 검증했습니다.
 3. 검증이 완료된 파이프라인부터 순차적으로 마이그레이션을 진행했습니다.
+
+## 후속 작업
+
+VM Logstash를 GKE로 옮긴 과정은 [Kafka Connect 운영 이관](../../10-logstash-kafka-connect-migration)에서 다룹니다. dev와 운영 BigQuery 전환은 완료했고, 운영 ES 본 전환은 정리 자료 기준 진행 중입니다.

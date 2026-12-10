@@ -29,27 +29,12 @@ GKE 환경에 Kafka Connect와 ksqlDB를 배포하여, 기존 분 단위 알림 
 
 ## Architecture
 
-```text
-[Mock Producer]
-      |
-      v
-  Kafka Topic
-      |
-      v
-  ksqlDB
-  - WINDOW aggregation
-  - Threshold detection
-      |
-      v
- Kafka Topic (alert)
-      |
-      v
- Kafka Connect
-  - Sink Connector
-      |
-      v
- Alert Endpoint / Webhook
-````
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../assets/diagrams/stream-alert-poc-dark.png">
+  <img src="../../assets/diagrams/stream-alert-poc.png" alt="Kafka와 ksqlDB 윈도 집계, Kafka Connect HTTP sink를 이용한 알림 PoC">
+</picture>
+
+[다이어그램 HTML 원본](../../assets/diagrams/stream-alert-poc.html)
 
 ---
 

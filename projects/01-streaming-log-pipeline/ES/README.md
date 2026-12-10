@@ -31,6 +31,13 @@ Elasticsearch 클러스터의 데이터 노드 증설 없이, **Index Lifecycle 
 
 ## Architecture & Implementation
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../../assets/diagrams/elasticsearch-ilm-dark.png">
+  <img src="../../../assets/diagrams/elasticsearch-ilm.png" alt="3일 후 Warm 병합과 압축, 60일 후 삭제하는 Elasticsearch ILM 논리 단계">
+</picture>
+
+[다이어그램 HTML 원본](../../../assets/diagrams/elasticsearch-ilm.html)
+
 ### ILM Policy 구조
 
 ```json

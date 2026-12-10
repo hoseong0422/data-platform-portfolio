@@ -1,0 +1,2271 @@
+[
+  {
+    "slug": "vm-log-pipeline",
+    "title": "VM log pipeline",
+    "nodes": [
+      {
+        "id": "server",
+        "col": 0,
+        "row": 0,
+        "icon": "gce",
+        "name": "Server logs",
+        "role": "application files"
+      },
+      {
+        "id": "producer",
+        "col": 1,
+        "row": 0,
+        "icon": "logstash",
+        "name": "Logstash",
+        "role": "file collection"
+      },
+      {
+        "id": "kafka",
+        "col": 2,
+        "row": 0,
+        "icon": "kafka",
+        "name": "Kafka",
+        "role": "message transport"
+      },
+      {
+        "id": "es",
+        "col": 4,
+        "row": 0,
+        "icon": "elasticsearch",
+        "name": "Elasticsearch",
+        "role": "stream indexing"
+      },
+      {
+        "id": "kibana",
+        "col": 5,
+        "row": 0,
+        "icon": "kibana",
+        "name": "Kibana",
+        "role": "log search"
+      },
+      {
+        "id": "web",
+        "col": 0,
+        "row": 1,
+        "icon": "app",
+        "name": "Web / app logs",
+        "role": "client events"
+      },
+      {
+        "id": "rest",
+        "col": 1,
+        "row": 1,
+        "icon": "api",
+        "name": "Kafka REST",
+        "role": "event producer"
+      },
+      {
+        "id": "file",
+        "col": 3,
+        "row": 1,
+        "icon": "logstash",
+        "name": "Logstash",
+        "role": "batch files"
+      },
+      {
+        "id": "gcs",
+        "col": 5,
+        "row": 1,
+        "icon": "gcs",
+        "name": "Cloud Storage",
+        "role": "compressed files"
+      },
+      {
+        "id": "bq",
+        "col": 5,
+        "row": 2,
+        "icon": "bq",
+        "name": "BigQuery",
+        "role": "analytics"
+      },
+      {
+        "id": "firebase",
+        "col": 4,
+        "row": 2,
+        "icon": "firebase",
+        "name": "Firebase events",
+        "role": "analytics export"
+      },
+      {
+        "id": "consumer",
+        "col": 3,
+        "row": 0,
+        "icon": "logstash",
+        "name": "Logstash",
+        "role": "ES sink consumer"
+      },
+      {
+        "id": "jenkins",
+        "col": 4,
+        "row": 1,
+        "icon": "jenkins",
+        "name": "Jenkins",
+        "role": "templated upload job"
+      }
+    ],
+    "edges": [
+      {
+        "from": "server",
+        "to": "producer",
+        "label": "collect",
+        "kind": "e"
+      },
+      {
+        "from": "producer",
+        "to": "kafka",
+        "label": "produce",
+        "kind": "e"
+      },
+      {
+        "from": "kafka",
+        "to": "consumer",
+        "label": "stream",
+        "kind": "e"
+      },
+      {
+        "from": "es",
+        "to": "kibana",
+        "label": "query",
+        "kind": "e"
+      },
+      {
+        "from": "web",
+        "to": "rest",
+        "label": "events",
+        "kind": "n"
+      },
+      {
+        "from": "rest",
+        "to": "kafka",
+        "label": "produce",
+        "kind": "n"
+      },
+      {
+        "from": "kafka",
+        "to": "file",
+        "label": "consume",
+        "kind": "n"
+      },
+      {
+        "from": "file",
+        "to": "jenkins",
+        "label": "batch",
+        "kind": "n"
+      },
+      {
+        "from": "gcs",
+        "to": "bq",
+        "label": "load",
+        "kind": "n"
+      },
+      {
+        "from": "firebase",
+        "to": "bq",
+        "label": "export",
+        "kind": "n"
+      },
+      {
+        "from": "consumer",
+        "to": "es",
+        "label": "index",
+        "kind": "e"
+      },
+      {
+        "from": "jenkins",
+        "to": "gcs",
+        "label": "upload",
+        "kind": "n"
+      }
+    ],
+    "groups": [
+      {
+        "name": "Streaming",
+        "nodes": [
+          "server",
+          "producer",
+          "kafka",
+          "consumer",
+          "es",
+          "kibana"
+        ],
+        "kind": "gb"
+      },
+      {
+        "name": "Batch destinations",
+        "nodes": [
+          "file",
+          "jenkins",
+          "gcs"
+        ],
+        "kind": "gb"
+      }
+    ],
+    "note": ""
+  },
+  {
+    "slug": "vector-before",
+    "title": "Vector collection before direct file access",
+    "nodes": [
+      {
+        "id": "gke",
+        "col": 0,
+        "row": 0,
+        "icon": "gke",
+        "name": "Google Kubernetes Engine",
+        "role": "container logs"
+      },
+      {
+        "id": "logs",
+        "col": 1,
+        "row": 0,
+        "icon": "logging",
+        "name": "Cloud Logging",
+        "role": "log sink"
+      },
+      {
+        "id": "pub",
+        "col": 2,
+        "row": 0,
+        "icon": "pubsub",
+        "name": "Pub/Sub",
+        "role": "buffered messages"
+      },
+      {
+        "id": "vector",
+        "col": 3,
+        "row": 0,
+        "icon": "vector",
+        "name": "Vector",
+        "role": "deployment"
+      },
+      {
+        "id": "kafka",
+        "col": 4,
+        "row": 0,
+        "icon": "kafka",
+        "name": "Kafka",
+        "role": "downstream topics"
+      },
+      {
+        "id": "keda",
+        "col": 3,
+        "row": 1,
+        "icon": "monitor",
+        "name": "Autoscaling",
+        "role": "KEDA / Pub/Sub lag"
+      }
+    ],
+    "edges": [
+      {
+        "from": "gke",
+        "to": "logs",
+        "label": "logs",
+        "kind": "e"
+      },
+      {
+        "from": "logs",
+        "to": "pub",
+        "label": "sink",
+        "kind": "e"
+      },
+      {
+        "from": "pub",
+        "to": "vector",
+        "label": "subscribe",
+        "kind": "e"
+      },
+      {
+        "from": "vector",
+        "to": "kafka",
+        "label": "produce",
+        "kind": "e"
+      },
+      {
+        "from": "keda",
+        "to": "vector",
+        "label": "scale",
+        "kind": "n dash"
+      }
+    ],
+    "groups": [
+      {
+        "name": "Managed log path",
+        "nodes": [
+          "gke",
+          "logs",
+          "pub"
+        ],
+        "kind": "gcp"
+      },
+      {
+        "name": "Kubernetes runtime",
+        "nodes": [
+          "vector",
+          "keda"
+        ],
+        "kind": "gb"
+      }
+    ],
+    "note": ""
+  },
+  {
+    "slug": "vector-after",
+    "title": "Vector agent and deployment ownership",
+    "nodes": [
+      {
+        "id": "files",
+        "col": 0,
+        "row": 0,
+        "icon": "files",
+        "name": "Node log files",
+        "role": "CRI / rotated files"
+      },
+      {
+        "id": "vector",
+        "col": 1,
+        "row": 0,
+        "icon": "vector",
+        "name": "Vector Agent",
+        "role": "DaemonSet / file source"
+      },
+      {
+        "id": "kafka",
+        "col": 2,
+        "row": 0,
+        "icon": "kafka",
+        "name": "Kafka",
+        "role": "disk-buffered delivery"
+      },
+      {
+        "id": "argo",
+        "col": 0,
+        "row": 1,
+        "icon": "argo",
+        "name": "Argo CD",
+        "role": "App of Apps / DevOps"
+      },
+      {
+        "id": "helm",
+        "col": 1,
+        "row": 1,
+        "icon": "helm",
+        "name": "Umbrella chart",
+        "role": "services outside App of Apps"
+      },
+      {
+        "id": "chart",
+        "col": 2,
+        "row": 1,
+        "icon": "helm",
+        "name": "Vector subchart",
+        "role": "agent configuration"
+      }
+    ],
+    "edges": [
+      {
+        "from": "files",
+        "to": "vector",
+        "label": "tail",
+        "kind": "e"
+      },
+      {
+        "from": "vector",
+        "to": "kafka",
+        "label": "produce",
+        "kind": "e"
+      },
+      {
+        "from": "argo",
+        "to": "vector",
+        "label": "managed apps",
+        "kind": "n dash"
+      },
+      {
+        "from": "helm",
+        "to": "chart",
+        "label": "include",
+        "kind": "n dash"
+      },
+      {
+        "from": "chart",
+        "to": "vector",
+        "label": "deploy",
+        "kind": "n dash"
+      }
+    ],
+    "groups": [
+      {
+        "name": "Log collection",
+        "nodes": [
+          "files",
+          "vector",
+          "kafka"
+        ],
+        "kind": "gb"
+      },
+      {
+        "name": "Deployment boundaries",
+        "nodes": [
+          "argo",
+          "helm",
+          "chart"
+        ],
+        "kind": "gb"
+      }
+    ],
+    "note": ""
+  },
+  {
+    "slug": "bigquery-management",
+    "title": "BigQuery ingestion and transformation",
+    "nodes": [
+      {
+        "id": "mysql",
+        "col": 0,
+        "row": 0,
+        "icon": "mysql",
+        "name": "MySQL",
+        "role": "source tables"
+      },
+      {
+        "id": "raw",
+        "col": 1,
+        "row": 0,
+        "icon": "bq",
+        "name": "BigQuery",
+        "role": "ingested data"
+      },
+      {
+        "id": "query",
+        "col": 2,
+        "row": 0,
+        "icon": "bq",
+        "name": "Scheduled queries",
+        "role": "SQL transforms"
+      },
+      {
+        "id": "mart",
+        "col": 3,
+        "row": 0,
+        "icon": "bq",
+        "name": "BigQuery",
+        "role": "analytics tables"
+      },
+      {
+        "id": "bi",
+        "col": 4,
+        "row": 0,
+        "icon": "chart",
+        "name": "BI reports",
+        "role": "Looker Studio / Redash"
+      }
+    ],
+    "edges": [
+      {
+        "from": "mysql",
+        "to": "raw",
+        "label": "ingest",
+        "kind": "e"
+      },
+      {
+        "from": "raw",
+        "to": "query",
+        "label": "read",
+        "kind": "e"
+      },
+      {
+        "from": "query",
+        "to": "mart",
+        "label": "write",
+        "kind": "e"
+      },
+      {
+        "from": "mart",
+        "to": "bi",
+        "label": "query",
+        "kind": "e"
+      }
+    ],
+    "groups": [
+      {
+        "name": "BigQuery",
+        "nodes": [
+          "raw",
+          "query",
+          "mart"
+        ],
+        "kind": "gcp"
+      }
+    ],
+    "note": ""
+  },
+  {
+    "slug": "stream-alert-poc",
+    "title": "Streaming anomaly detection PoC",
+    "nodes": [
+      {
+        "id": "mock",
+        "col": 0,
+        "row": 0,
+        "icon": "app",
+        "name": "Mock producer",
+        "role": "synthetic events"
+      },
+      {
+        "id": "input",
+        "col": 1,
+        "row": 0,
+        "icon": "kafka",
+        "name": "Kafka",
+        "role": "input topic"
+      },
+      {
+        "id": "sql",
+        "col": 2,
+        "row": 0,
+        "icon": "api",
+        "name": "Window SQL",
+        "role": "ksqlDB / 5-second window"
+      },
+      {
+        "id": "alerts",
+        "col": 3,
+        "row": 0,
+        "icon": "kafka",
+        "name": "Kafka",
+        "role": "alert topic"
+      },
+      {
+        "id": "connect",
+        "col": 4,
+        "row": 0,
+        "icon": "kafka",
+        "name": "Kafka Connect",
+        "role": "HTTP sink"
+      },
+      {
+        "id": "webhook",
+        "col": 5,
+        "row": 0,
+        "icon": "webhook",
+        "name": "Alert endpoint",
+        "role": "webhook receiver"
+      }
+    ],
+    "edges": [
+      {
+        "from": "mock",
+        "to": "input",
+        "label": "produce",
+        "kind": "e"
+      },
+      {
+        "from": "input",
+        "to": "sql",
+        "label": "read",
+        "kind": "e"
+      },
+      {
+        "from": "sql",
+        "to": "alerts",
+        "label": "threshold",
+        "kind": "e"
+      },
+      {
+        "from": "alerts",
+        "to": "connect",
+        "label": "consume",
+        "kind": "e"
+      },
+      {
+        "from": "connect",
+        "to": "webhook",
+        "label": "HTTP",
+        "kind": "e"
+      }
+    ],
+    "groups": [
+      {
+        "name": "PoC on GKE",
+        "nodes": [
+          "sql",
+          "alerts",
+          "connect"
+        ],
+        "kind": "gb"
+      }
+    ],
+    "note": "PoC validation, not a production deployment claim."
+  },
+  {
+    "slug": "redash-export-control",
+    "title": "Redash export policy enforcement",
+    "nodes": [
+      {
+        "id": "user",
+        "col": 0,
+        "row": 0,
+        "icon": "user",
+        "name": "User",
+        "role": "export request"
+      },
+      {
+        "id": "react",
+        "col": 1,
+        "row": 0,
+        "icon": "react",
+        "name": "React frontend",
+        "role": "fetch + response headers"
+      },
+      {
+        "id": "api",
+        "col": 2,
+        "row": 0,
+        "icon": "python",
+        "name": "Flask backend",
+        "role": "SQL table extraction"
+      },
+      {
+        "id": "check",
+        "col": 3,
+        "row": 0,
+        "icon": "check",
+        "name": "Policy check",
+        "role": "table-level PII rules"
+      },
+      {
+        "id": "policy",
+        "col": 2,
+        "row": 1,
+        "icon": "cm",
+        "name": "ConfigMap",
+        "role": "policy JSON"
+      },
+      {
+        "id": "deny",
+        "col": 3,
+        "row": 1,
+        "icon": "filter",
+        "name": "Blocked export",
+        "role": "403 + JSON + headers"
+      },
+      {
+        "id": "allow",
+        "col": 4,
+        "row": 0,
+        "icon": "files",
+        "name": "Download",
+        "role": "200 + file"
+      }
+    ],
+    "edges": [
+      {
+        "from": "user",
+        "to": "react",
+        "label": "click",
+        "kind": "e"
+      },
+      {
+        "from": "react",
+        "to": "api",
+        "label": "request",
+        "kind": "e"
+      },
+      {
+        "from": "api",
+        "to": "check",
+        "label": "tables",
+        "kind": "e"
+      },
+      {
+        "from": "policy",
+        "to": "api",
+        "label": "load",
+        "kind": "n"
+      },
+      {
+        "from": "check",
+        "to": "deny",
+        "label": "PII match",
+        "kind": "n"
+      },
+      {
+        "from": "check",
+        "to": "allow",
+        "label": "allowed",
+        "kind": "e"
+      }
+    ],
+    "groups": [
+      {
+        "name": "Redash application",
+        "nodes": [
+          "react",
+          "api",
+          "check",
+          "allow"
+        ],
+        "kind": "gb"
+      },
+      {
+        "name": "Runtime policy",
+        "nodes": [
+          "policy"
+        ],
+        "kind": "gb"
+      }
+    ],
+    "note": ""
+  },
+  {
+    "slug": "embulk-batch",
+    "title": "Declarative Airflow and Embulk jobs",
+    "nodes": [
+      {
+        "id": "dag",
+        "col": 0,
+        "row": 0,
+        "icon": "airflow",
+        "name": "Airflow DAG",
+        "role": "daily schedule"
+      },
+      {
+        "id": "yaml",
+        "col": 1,
+        "row": 0,
+        "icon": "doc",
+        "name": "Job definitions",
+        "role": "YAML config loader"
+      },
+      {
+        "id": "factory",
+        "col": 2,
+        "row": 0,
+        "icon": "python",
+        "name": "Task factory",
+        "role": "KubernetesPodOperator"
+      },
+      {
+        "id": "pod",
+        "col": 3,
+        "row": 0,
+        "icon": "pod",
+        "name": "ETL pod",
+        "role": "Embulk container"
+      },
+      {
+        "id": "mysql",
+        "col": 2,
+        "row": 1,
+        "icon": "mysql",
+        "name": "MySQL",
+        "role": "source database"
+      },
+      {
+        "id": "bq",
+        "col": 4,
+        "row": 0,
+        "icon": "bq",
+        "name": "BigQuery",
+        "role": "target dataset"
+      },
+      {
+        "id": "secret",
+        "col": 3,
+        "row": 1,
+        "icon": "secret",
+        "name": "Kubernetes Secret",
+        "role": "DB / BQ volume mount"
+      }
+    ],
+    "edges": [
+      {
+        "from": "dag",
+        "to": "yaml",
+        "label": "load",
+        "kind": "e"
+      },
+      {
+        "from": "yaml",
+        "to": "factory",
+        "label": "create",
+        "kind": "e"
+      },
+      {
+        "from": "factory",
+        "to": "pod",
+        "label": "launch",
+        "kind": "e"
+      },
+      {
+        "from": "mysql",
+        "to": "pod",
+        "label": "extract",
+        "kind": "n"
+      },
+      {
+        "from": "pod",
+        "to": "bq",
+        "label": "load",
+        "kind": "e"
+      },
+      {
+        "from": "secret",
+        "to": "pod",
+        "label": "mount",
+        "kind": "n"
+      }
+    ],
+    "groups": [
+      {
+        "name": "Job orchestration",
+        "nodes": [
+          "dag",
+          "yaml",
+          "factory"
+        ],
+        "kind": "gb"
+      },
+      {
+        "name": "Task runtime",
+        "nodes": [
+          "pod",
+          "secret"
+        ],
+        "kind": "gb"
+      }
+    ],
+    "note": ""
+  },
+  {
+    "slug": "data-access-platform",
+    "title": "Controlled data access through internal MCP servers",
+    "nodes": [
+      {
+        "id": "user",
+        "col": 0,
+        "row": 0,
+        "icon": "user",
+        "name": "Employees",
+        "role": "group membership"
+      },
+      {
+        "id": "claude",
+        "col": 1,
+        "row": 0,
+        "icon": "claude",
+        "name": "Claude",
+        "role": "shared work channel"
+      },
+      {
+        "id": "mcp",
+        "col": 2,
+        "row": 0,
+        "icon": "api",
+        "name": "Internal MCP",
+        "role": "OAuth / source allowlists"
+      },
+      {
+        "id": "views",
+        "col": 3,
+        "row": 0,
+        "icon": "bq",
+        "name": "BigQuery",
+        "role": "authorized views"
+      },
+      {
+        "id": "origin",
+        "col": 4,
+        "row": 0,
+        "icon": "bq",
+        "name": "Source datasets",
+        "role": "approved columns only"
+      },
+      {
+        "id": "workspace",
+        "col": 1,
+        "row": 1,
+        "icon": "doc",
+        "name": "Workspace files",
+        "role": "approved shared drives"
+      },
+      {
+        "id": "discovery",
+        "col": 2,
+        "row": 1,
+        "icon": "search",
+        "name": "Data catalog",
+        "role": "Discovery MCP"
+      },
+      {
+        "id": "wiki",
+        "col": 3,
+        "row": 1,
+        "icon": "files",
+        "name": "Docs and tickets",
+        "role": "Atlassian / BookStack"
+      },
+      {
+        "id": "groups",
+        "col": 0,
+        "row": 1,
+        "icon": "check",
+        "name": "Group RBAC",
+        "role": "project IAM / dataset ACL"
+      }
+    ],
+    "edges": [
+      {
+        "from": "user",
+        "to": "claude",
+        "label": "request",
+        "kind": "e"
+      },
+      {
+        "from": "claude",
+        "to": "mcp",
+        "label": "tools",
+        "kind": "e"
+      },
+      {
+        "from": "mcp",
+        "to": "views",
+        "label": "SELECT",
+        "kind": "e"
+      },
+      {
+        "from": "origin",
+        "to": "views",
+        "label": "authorize",
+        "kind": "n"
+      },
+      {
+        "from": "mcp",
+        "to": "workspace",
+        "label": "user ACL",
+        "kind": "n"
+      },
+      {
+        "from": "mcp",
+        "to": "discovery",
+        "label": "read only",
+        "kind": "n"
+      },
+      {
+        "from": "mcp",
+        "to": "wiki",
+        "label": "allowed tools",
+        "kind": "n"
+      },
+      {
+        "from": "groups",
+        "to": "views",
+        "label": "dataset ACL",
+        "kind": "n dash",
+        "label_x": 210
+      }
+    ],
+    "groups": [
+      {
+        "name": "Analysis boundary",
+        "nodes": [
+          "views",
+          "origin"
+        ],
+        "kind": "gcp"
+      },
+      {
+        "name": "MCP data sources",
+        "nodes": [
+          "workspace",
+          "discovery",
+          "wiki"
+        ],
+        "kind": "gb"
+      }
+    ],
+    "note": ""
+  },
+  {
+    "slug": "mcp-audit",
+    "title": "MCP audit collection and usage analysis",
+    "nodes": [
+      {
+        "id": "mcp",
+        "col": 0,
+        "row": 0,
+        "icon": "api",
+        "name": "MCP calls",
+        "role": "call / result / correlation ID"
+      },
+      {
+        "id": "rest",
+        "col": 1,
+        "row": 0,
+        "icon": "api",
+        "name": "Kafka REST",
+        "role": "asynchronous publish"
+      },
+      {
+        "id": "kafka",
+        "col": 2,
+        "row": 0,
+        "icon": "kafka",
+        "name": "Kafka",
+        "role": "audit events"
+      },
+      {
+        "id": "connect",
+        "col": 3,
+        "row": 0,
+        "icon": "kafka",
+        "name": "Kafka Connect",
+        "role": "Parquet sink"
+      },
+      {
+        "id": "gcs",
+        "col": 4,
+        "row": 0,
+        "icon": "gcs",
+        "name": "Cloud Storage",
+        "role": "long-term audit storage"
+      },
+      {
+        "id": "stdout",
+        "col": 0,
+        "row": 1,
+        "icon": "doc",
+        "name": "stdout",
+        "role": "primary application record"
+      },
+      {
+        "id": "jobs",
+        "col": 3,
+        "row": 1,
+        "icon": "bq",
+        "name": "BigQuery JOBS",
+        "role": "execution and billing"
+      },
+      {
+        "id": "analysis",
+        "col": 4,
+        "row": 1,
+        "icon": "chart",
+        "name": "Usage analysis",
+        "role": "user + SQL + time window"
+      }
+    ],
+    "edges": [
+      {
+        "from": "mcp",
+        "to": "rest",
+        "label": "events",
+        "kind": "e"
+      },
+      {
+        "from": "rest",
+        "to": "kafka",
+        "label": "publish",
+        "kind": "e"
+      },
+      {
+        "from": "kafka",
+        "to": "connect",
+        "label": "consume",
+        "kind": "e"
+      },
+      {
+        "from": "connect",
+        "to": "gcs",
+        "label": "write",
+        "kind": "e"
+      },
+      {
+        "from": "mcp",
+        "to": "stdout",
+        "label": "log",
+        "kind": "n"
+      },
+      {
+        "from": "gcs",
+        "to": "analysis",
+        "label": "audit",
+        "kind": "n"
+      },
+      {
+        "from": "jobs",
+        "to": "analysis",
+        "label": "billing",
+        "kind": "n"
+      }
+    ],
+    "groups": [
+      {
+        "name": "Audit pipeline",
+        "nodes": [
+          "rest",
+          "kafka",
+          "connect",
+          "gcs"
+        ],
+        "kind": "gb"
+      },
+      {
+        "name": "Cost analysis",
+        "nodes": [
+          "jobs",
+          "analysis"
+        ],
+        "kind": "gb"
+      }
+    ],
+    "note": ""
+  },
+  {
+    "slug": "llm-gateway",
+    "title": "LLM access and cost ownership",
+    "nodes": [
+      {
+        "id": "direct",
+        "col": 0,
+        "row": 0,
+        "icon": "app",
+        "name": "Services",
+        "role": "before / project-level key"
+      },
+      {
+        "id": "gemini0",
+        "col": 4,
+        "row": 0,
+        "icon": "gemini",
+        "name": "Gemini API",
+        "role": "project-level usage"
+      },
+      {
+        "id": "app",
+        "col": 0,
+        "row": 1,
+        "icon": "app",
+        "name": "Services and automation",
+        "role": "after / team virtual keys"
+      },
+      {
+        "id": "gate",
+        "col": 1,
+        "row": 1,
+        "icon": "armor",
+        "name": "Cloud Armor",
+        "role": "allowed IP route"
+      },
+      {
+        "id": "proxy",
+        "col": 2,
+        "row": 1,
+        "icon": "api",
+        "name": "LLM gateway",
+        "role": "LiteLLM on GKE"
+      },
+      {
+        "id": "gemini",
+        "col": 4,
+        "row": 1,
+        "icon": "gemini",
+        "name": "Gemini API",
+        "role": "managed API calls"
+      },
+      {
+        "id": "iap",
+        "col": 1,
+        "row": 2,
+        "icon": "iap",
+        "name": "Identity-Aware Proxy",
+        "role": "separate route for Apps Script"
+      }
+    ],
+    "edges": [
+      {
+        "from": "direct",
+        "to": "gemini0",
+        "label": "direct call",
+        "kind": "n"
+      },
+      {
+        "from": "app",
+        "to": "gate",
+        "label": "API call",
+        "kind": "e"
+      },
+      {
+        "from": "gate",
+        "to": "proxy",
+        "label": "allow",
+        "kind": "e"
+      },
+      {
+        "from": "proxy",
+        "to": "gemini",
+        "label": "model API",
+        "kind": "e"
+      },
+      {
+        "from": "app",
+        "to": "iap",
+        "label": "alternate route",
+        "kind": "n"
+      },
+      {
+        "from": "iap",
+        "to": "proxy",
+        "label": "identity",
+        "kind": "n"
+      }
+    ],
+    "groups": [
+      {
+        "name": "Before",
+        "nodes": [
+          "direct",
+          "gemini0"
+        ],
+        "kind": "gb"
+      },
+      {
+        "name": "After",
+        "nodes": [
+          "app",
+          "gate",
+          "proxy",
+          "gemini"
+        ],
+        "kind": "gb"
+      }
+    ],
+    "note": ""
+  },
+  {
+    "slug": "litellm-database",
+    "title": "LiteLLM database migration and pooling",
+    "nodes": [
+      {
+        "id": "oldapp",
+        "col": 0,
+        "row": 0,
+        "icon": "api",
+        "name": "LiteLLM pods",
+        "role": "before"
+      },
+      {
+        "id": "oldpg",
+        "col": 3,
+        "row": 0,
+        "icon": "postgresql",
+        "name": "PostgreSQL",
+        "role": "in-cluster StatefulSet"
+      },
+      {
+        "id": "newapp",
+        "col": 0,
+        "row": 1,
+        "icon": "api",
+        "name": "LiteLLM pods",
+        "role": "after"
+      },
+      {
+        "id": "pool",
+        "col": 1,
+        "row": 1,
+        "icon": "db",
+        "name": "Connection pool",
+        "role": "PgBouncer"
+      },
+      {
+        "id": "sql",
+        "col": 3,
+        "row": 1,
+        "icon": "sql",
+        "name": "Cloud SQL",
+        "role": "PostgreSQL 17 / under 40 connections"
+      }
+    ],
+    "edges": [
+      {
+        "from": "oldapp",
+        "to": "oldpg",
+        "label": "direct DB",
+        "kind": "n"
+      },
+      {
+        "from": "newapp",
+        "to": "pool",
+        "label": "client pools",
+        "kind": "e"
+      },
+      {
+        "from": "pool",
+        "to": "sql",
+        "label": "shared DB pool",
+        "kind": "e"
+      }
+    ],
+    "groups": [
+      {
+        "name": "Before / GKE",
+        "nodes": [
+          "oldapp",
+          "oldpg"
+        ],
+        "kind": "gb"
+      },
+      {
+        "name": "After migration",
+        "nodes": [
+          "newapp",
+          "pool",
+          "sql"
+        ],
+        "kind": "gb"
+      }
+    ],
+    "note": ""
+  },
+  {
+    "slug": "litellm-cutover",
+    "title": "LiteLLM staged database cutover",
+    "nodes": [
+      {
+        "id": "prep",
+        "col": 0,
+        "row": 0,
+        "icon": "sql",
+        "name": "Cloud SQL",
+        "role": "prepare PostgreSQL 17"
+      },
+      {
+        "id": "migration",
+        "col": 1,
+        "row": 0,
+        "icon": "db",
+        "name": "Prisma + data copy",
+        "role": "schema and data validation"
+      },
+      {
+        "id": "helm",
+        "col": 2,
+        "row": 0,
+        "icon": "helm",
+        "name": "Endpoint switch",
+        "role": "update Helm values"
+      },
+      {
+        "id": "pods",
+        "col": 3,
+        "row": 0,
+        "icon": "pod",
+        "name": "New LiteLLM pods",
+        "role": "key auth + real API check"
+      },
+      {
+        "id": "retire",
+        "col": 4,
+        "row": 0,
+        "icon": "check",
+        "name": "Retire old database",
+        "role": "after stabilization"
+      }
+    ],
+    "edges": [
+      {
+        "from": "prep",
+        "to": "migration",
+        "label": "T-1 day",
+        "kind": "e"
+      },
+      {
+        "from": "migration",
+        "to": "helm",
+        "label": "cutover",
+        "kind": "e"
+      },
+      {
+        "from": "helm",
+        "to": "pods",
+        "label": "rollout",
+        "kind": "e"
+      },
+      {
+        "from": "pods",
+        "to": "retire",
+        "label": "verify",
+        "kind": "e"
+      }
+    ],
+    "groups": [
+      {
+        "name": "T-1 day",
+        "nodes": [
+          "prep",
+          "migration"
+        ],
+        "kind": "gb"
+      },
+      {
+        "name": "Cutover",
+        "nodes": [
+          "helm",
+          "pods"
+        ],
+        "kind": "gb"
+      },
+      {
+        "name": "Stabilization",
+        "nodes": [
+          "retire"
+        ],
+        "kind": "gb"
+      }
+    ],
+    "note": "Logs and reports written after the T-1 copy were accepted as a data-loss trade-off."
+  },
+  {
+    "slug": "discovery-catalog",
+    "title": "Discovery catalog collection and exploration",
+    "nodes": [
+      {
+        "id": "source",
+        "col": 0,
+        "row": 0,
+        "icon": "bq",
+        "name": "BigQuery metadata",
+        "role": "schema / audit / view DDL"
+      },
+      {
+        "id": "airflow",
+        "col": 1,
+        "row": 0,
+        "icon": "airflow",
+        "name": "Airflow collectors",
+        "role": "daily normalization"
+      },
+      {
+        "id": "catalog",
+        "col": 2,
+        "row": 0,
+        "icon": "bq",
+        "name": "Catalog tables",
+        "role": "assets / columns / lineage"
+      },
+      {
+        "id": "mcp",
+        "col": 3,
+        "row": 0,
+        "icon": "api",
+        "name": "Discovery MCP",
+        "role": "fixed SELECT / bounded graph"
+      },
+      {
+        "id": "claude",
+        "col": 4,
+        "row": 0,
+        "icon": "claude",
+        "name": "Claude",
+        "role": "natural-language exploration"
+      },
+      {
+        "id": "other",
+        "col": 0,
+        "row": 1,
+        "icon": "files",
+        "name": "Source metadata",
+        "role": "MySQL / ETL / BI / logs"
+      },
+      {
+        "id": "ui",
+        "col": 4,
+        "row": 1,
+        "icon": "search",
+        "name": "MCP Apps",
+        "role": "Prefab UI / lineage graph"
+      }
+    ],
+    "edges": [
+      {
+        "from": "source",
+        "to": "airflow",
+        "label": "collect",
+        "kind": "e"
+      },
+      {
+        "from": "other",
+        "to": "airflow",
+        "label": "collect",
+        "kind": "n"
+      },
+      {
+        "from": "airflow",
+        "to": "catalog",
+        "label": "load",
+        "kind": "e"
+      },
+      {
+        "from": "catalog",
+        "to": "mcp",
+        "label": "read",
+        "kind": "e"
+      },
+      {
+        "from": "mcp",
+        "to": "claude",
+        "label": "tool result",
+        "kind": "e"
+      },
+      {
+        "from": "mcp",
+        "to": "ui",
+        "label": "render",
+        "kind": "n"
+      }
+    ],
+    "groups": [
+      {
+        "name": "Catalog pipeline",
+        "nodes": [
+          "airflow",
+          "catalog"
+        ],
+        "kind": "gb"
+      },
+      {
+        "name": "Exploration",
+        "nodes": [
+          "mcp",
+          "claude",
+          "ui"
+        ],
+        "kind": "gb"
+      }
+    ],
+    "note": ""
+  },
+  {
+    "slug": "discovery-exploration",
+    "title": "Discovery MCP Apps interaction",
+    "nodes": [
+      {
+        "id": "source",
+        "col": 0,
+        "row": 0,
+        "icon": "files",
+        "name": "Source selection",
+        "role": "overview / containers"
+      },
+      {
+        "id": "table",
+        "col": 1,
+        "row": 0,
+        "icon": "search",
+        "name": "Table selection",
+        "role": "search / drilldown"
+      },
+      {
+        "id": "detail",
+        "col": 2,
+        "row": 0,
+        "icon": "doc",
+        "name": "Asset detail",
+        "role": "columns / cost / changes"
+      },
+      {
+        "id": "graph",
+        "col": 3,
+        "row": 0,
+        "icon": "api",
+        "name": "Lineage graph",
+        "role": "upstream / downstream"
+      },
+      {
+        "id": "chat",
+        "col": 4,
+        "row": 0,
+        "icon": "claude",
+        "name": "Chat context",
+        "role": "selected asset_id"
+      }
+    ],
+    "edges": [
+      {
+        "from": "source",
+        "to": "table",
+        "label": "list",
+        "kind": "e"
+      },
+      {
+        "from": "table",
+        "to": "detail",
+        "label": "inspect",
+        "kind": "e"
+      },
+      {
+        "from": "detail",
+        "to": "graph",
+        "label": "trace",
+        "kind": "e"
+      },
+      {
+        "from": "graph",
+        "to": "chat",
+        "label": "SendMessage",
+        "kind": "e"
+      }
+    ],
+    "groups": [
+      {
+        "name": "MCP Apps / Prefab UI",
+        "nodes": [
+          "source",
+          "table",
+          "detail",
+          "graph"
+        ],
+        "kind": "gb"
+      }
+    ],
+    "note": ""
+  },
+  {
+    "slug": "claude-lifecycle",
+    "title": "Claude telemetry lifecycle",
+    "nodes": [
+      {
+        "id": "code",
+        "col": 0,
+        "row": 0,
+        "icon": "claude",
+        "name": "Claude Code",
+        "role": "OTLP signals"
+      },
+      {
+        "id": "otel",
+        "col": 1,
+        "row": 0,
+        "icon": "otel",
+        "name": "OpenTelemetry",
+        "role": "collector"
+      },
+      {
+        "id": "ch",
+        "col": 2,
+        "row": 0,
+        "icon": "clickhouse",
+        "name": "ClickHouse",
+        "role": "40-day HOT / daily MV"
+      },
+      {
+        "id": "gcs",
+        "col": 3,
+        "row": 0,
+        "icon": "gcs",
+        "name": "Cloud Storage",
+        "role": "Parquet COLD RAW"
+      },
+      {
+        "id": "bq",
+        "col": 4,
+        "row": 0,
+        "icon": "bq",
+        "name": "BigQuery",
+        "role": "analytics mart"
+      },
+      {
+        "id": "chat",
+        "col": 1,
+        "row": 1,
+        "icon": "claude",
+        "name": "claude.ai export",
+        "role": "chat activity"
+      },
+      {
+        "id": "report",
+        "col": 4,
+        "row": 1,
+        "icon": "chart",
+        "name": "Reports",
+        "role": "Looker / Sheet / seat review"
+      }
+    ],
+    "edges": [
+      {
+        "from": "code",
+        "to": "otel",
+        "label": "OTLP",
+        "kind": "e"
+      },
+      {
+        "from": "otel",
+        "to": "ch",
+        "label": "ingest",
+        "kind": "e"
+      },
+      {
+        "from": "chat",
+        "to": "ch",
+        "label": "import",
+        "kind": "n"
+      },
+      {
+        "from": "ch",
+        "to": "gcs",
+        "label": "daily export",
+        "kind": "e"
+      },
+      {
+        "from": "gcs",
+        "to": "bq",
+        "label": "daily load",
+        "kind": "e"
+      },
+      {
+        "from": "bq",
+        "to": "report",
+        "label": "aggregate",
+        "kind": "e"
+      }
+    ],
+    "groups": [
+      {
+        "name": "HOT storage",
+        "nodes": [
+          "otel",
+          "ch"
+        ],
+        "kind": "gb"
+      },
+      {
+        "name": "Retention and analysis",
+        "nodes": [
+          "gcs",
+          "bq"
+        ],
+        "kind": "gb"
+      }
+    ],
+    "note": ""
+  },
+  {
+    "slug": "connect-migration",
+    "title": "Kafka Connect migration with recoverable failures",
+    "nodes": [
+      {
+        "id": "kafka",
+        "col": 0,
+        "row": 0,
+        "icon": "kafka",
+        "name": "Kafka",
+        "role": "source log topics"
+      },
+      {
+        "id": "connect",
+        "col": 1,
+        "row": 0,
+        "icon": "kafka",
+        "name": "Kafka Connect",
+        "role": "custom SMT / GKE"
+      },
+      {
+        "id": "es",
+        "col": 2,
+        "row": 0,
+        "icon": "elasticsearch",
+        "name": "Elasticsearch",
+        "role": "production cutover in progress"
+      },
+      {
+        "id": "bq",
+        "col": 3,
+        "row": 0,
+        "icon": "bq",
+        "name": "BigQuery",
+        "role": "streaming cutover complete"
+      },
+      {
+        "id": "gcs",
+        "col": 4,
+        "row": 0,
+        "icon": "gcs",
+        "name": "Cloud Storage",
+        "role": "file sink destination"
+      },
+      {
+        "id": "dlq",
+        "col": 1,
+        "row": 1,
+        "icon": "queue",
+        "name": "DLQ",
+        "role": "retain failed records"
+      },
+      {
+        "id": "replay",
+        "col": 2,
+        "row": 1,
+        "icon": "check",
+        "name": "Manual replay",
+        "role": "fix cause / preserve document ID"
+      },
+      {
+        "id": "git",
+        "col": 0,
+        "row": 2,
+        "icon": "git",
+        "name": "Git + Helm",
+        "role": "connector config / lint"
+      },
+      {
+        "id": "argo",
+        "col": 1,
+        "row": 2,
+        "icon": "argo",
+        "name": "Argo CD",
+        "role": "service-level rollout"
+      },
+      {
+        "id": "otel",
+        "col": 3,
+        "row": 1,
+        "icon": "otel",
+        "name": "JMX + worker logs",
+        "role": "ClickStack monitoring"
+      }
+    ],
+    "edges": [
+      {
+        "from": "kafka",
+        "to": "connect",
+        "label": "consume",
+        "kind": "e"
+      },
+      {
+        "from": "connect",
+        "to": "es",
+        "label": "sink",
+        "kind": "e"
+      },
+      {
+        "from": "connect",
+        "to": "bq",
+        "label": "sink",
+        "kind": "n"
+      },
+      {
+        "from": "connect",
+        "to": "gcs",
+        "label": "sink",
+        "kind": "n"
+      },
+      {
+        "from": "connect",
+        "to": "dlq",
+        "label": "failed records",
+        "kind": "n"
+      },
+      {
+        "from": "dlq",
+        "to": "replay",
+        "label": "review",
+        "kind": "n"
+      },
+      {
+        "from": "replay",
+        "to": "es",
+        "label": "replay",
+        "kind": "n",
+        "label_x": 650,
+        "label_y": 285
+      },
+      {
+        "from": "git",
+        "to": "argo",
+        "label": "sync",
+        "kind": "n dash"
+      },
+      {
+        "from": "argo",
+        "to": "connect",
+        "label": "deploy",
+        "kind": "n dash"
+      },
+      {
+        "from": "connect",
+        "to": "otel",
+        "label": "telemetry",
+        "kind": "n"
+      }
+    ],
+    "groups": [
+      {
+        "name": "Connect runtime",
+        "nodes": [
+          "connect",
+          "dlq"
+        ],
+        "kind": "gb"
+      },
+      {
+        "name": "Destinations",
+        "nodes": [
+          "es",
+          "bq",
+          "gcs"
+        ],
+        "kind": "gb"
+      }
+    ],
+    "note": "dev and production BigQuery cutovers are complete; production ES migration remains in progress in the source snapshot."
+  },
+  {
+    "slug": "observability-platform",
+    "title": "Data-platform observability",
+    "nodes": [
+      {
+        "id": "k8s",
+        "col": 0,
+        "row": 0,
+        "icon": "gke",
+        "name": "Kubernetes workloads",
+        "role": "logs / resources / events"
+      },
+      {
+        "id": "agent",
+        "col": 1,
+        "row": 0,
+        "icon": "otel",
+        "name": "OTel agents",
+        "role": "DaemonSet / file checkpoints"
+      },
+      {
+        "id": "collector",
+        "col": 2,
+        "row": 0,
+        "icon": "otel",
+        "name": "OTel gateway",
+        "role": "receivers / processors"
+      },
+      {
+        "id": "ch",
+        "col": 3,
+        "row": 0,
+        "icon": "clickhouse",
+        "name": "ClickHouse",
+        "role": "logs / metrics / events"
+      },
+      {
+        "id": "ui",
+        "col": 4,
+        "row": 0,
+        "icon": "chart",
+        "name": "HyperDX",
+        "role": "dashboards / SQL alerts"
+      },
+      {
+        "id": "vm",
+        "col": 1,
+        "row": 1,
+        "icon": "gce",
+        "name": "VM fleet",
+        "role": "27 hosts / OTel Collector"
+      },
+      {
+        "id": "alerts",
+        "col": 4,
+        "row": 1,
+        "icon": "webhook",
+        "name": "Operations channel",
+        "role": "alerts and runbooks"
+      },
+      {
+        "id": "cluster",
+        "col": 2,
+        "row": 1,
+        "icon": "monitor",
+        "name": "Cluster and app metrics",
+        "role": "gateway receivers"
+      }
+    ],
+    "edges": [
+      {
+        "from": "k8s",
+        "to": "agent",
+        "label": "node data",
+        "kind": "e"
+      },
+      {
+        "from": "agent",
+        "to": "collector",
+        "label": "OTLP",
+        "kind": "e"
+      },
+      {
+        "from": "vm",
+        "to": "collector",
+        "label": "OTLP",
+        "kind": "n"
+      },
+      {
+        "from": "cluster",
+        "to": "collector",
+        "label": "collect",
+        "kind": "n"
+      },
+      {
+        "from": "collector",
+        "to": "ch",
+        "label": "ingest",
+        "kind": "e"
+      },
+      {
+        "from": "ch",
+        "to": "ui",
+        "label": "query",
+        "kind": "e"
+      },
+      {
+        "from": "ui",
+        "to": "alerts",
+        "label": "notify",
+        "kind": "n"
+      }
+    ],
+    "groups": [
+      {
+        "name": "Collection namespace",
+        "nodes": [
+          "agent",
+          "collector"
+        ],
+        "kind": "gb"
+      },
+      {
+        "name": "ClickStack storage",
+        "nodes": [
+          "ch",
+          "ui"
+        ],
+        "kind": "gb"
+      }
+    ],
+    "note": "27 monitored VMs are not the complete VM estate. Historical ClickStack implementation snapshot."
+  },
+  {
+    "slug": "airflow3-runtime",
+    "title": "Airflow 3 task isolation and capacity controls",
+    "nodes": [
+      {
+        "id": "dag",
+        "col": 0,
+        "row": 0,
+        "icon": "doc",
+        "name": "DAG and job YAML",
+        "role": "validated definitions"
+      },
+      {
+        "id": "airflow",
+        "col": 1,
+        "row": 0,
+        "icon": "airflow",
+        "name": "Airflow 3",
+        "role": "scheduler / task pools"
+      },
+      {
+        "id": "worker",
+        "col": 2,
+        "row": 0,
+        "icon": "pod",
+        "name": "Executor workers",
+        "role": "shared node pool"
+      },
+      {
+        "id": "embulk",
+        "col": 3,
+        "row": 0,
+        "icon": "pod",
+        "name": "Embulk pods",
+        "role": "dedicated task node pool"
+      },
+      {
+        "id": "bq",
+        "col": 4,
+        "row": 0,
+        "icon": "bq",
+        "name": "BigQuery",
+        "role": "ETL destination"
+      },
+      {
+        "id": "mysql",
+        "col": 3,
+        "row": 1,
+        "icon": "mysql",
+        "name": "MySQL",
+        "role": "source tables"
+      },
+      {
+        "id": "cron",
+        "col": 1,
+        "row": 1,
+        "icon": "clock",
+        "name": "Scaling CronJob",
+        "role": "time-based min / max"
+      },
+      {
+        "id": "pool",
+        "col": 2,
+        "row": 1,
+        "icon": "node",
+        "name": "GKE task node pool",
+        "role": "cluster autoscaler"
+      }
+    ],
+    "edges": [
+      {
+        "from": "dag",
+        "to": "airflow",
+        "label": "parse",
+        "kind": "e"
+      },
+      {
+        "from": "airflow",
+        "to": "worker",
+        "label": "execute",
+        "kind": "e"
+      },
+      {
+        "from": "worker",
+        "to": "embulk",
+        "label": "KPO launch",
+        "kind": "e"
+      },
+      {
+        "from": "embulk",
+        "to": "bq",
+        "label": "load",
+        "kind": "e"
+      },
+      {
+        "from": "mysql",
+        "to": "embulk",
+        "label": "extract",
+        "kind": "n"
+      },
+      {
+        "from": "cron",
+        "to": "pool",
+        "label": "set bounds",
+        "kind": "n dash"
+      },
+      {
+        "from": "pool",
+        "to": "embulk",
+        "label": "schedule",
+        "kind": "n dash"
+      }
+    ],
+    "groups": [
+      {
+        "name": "Shared node pool",
+        "nodes": [
+          "airflow",
+          "worker"
+        ],
+        "kind": "gb"
+      },
+      {
+        "name": "Task node pool",
+        "nodes": [
+          "embulk"
+        ],
+        "kind": "gb"
+      },
+      {
+        "name": "Capacity management",
+        "nodes": [
+          "cron",
+          "pool"
+        ],
+        "kind": "gb"
+      }
+    ],
+    "note": "DAG/workload placement and capacity policy were owned here; node-pool provisioning was a DevOps collaboration."
+  },
+  {
+    "slug": "elasticsearch-ilm",
+    "title": "Elasticsearch index lifecycle policy",
+    "nodes": [
+      {
+        "id": "hot",
+        "col": 0,
+        "row": 0,
+        "icon": "elasticsearch",
+        "name": "Hot phase",
+        "role": "recent index / regular ingestion"
+      },
+      {
+        "id": "warm",
+        "col": 1,
+        "row": 0,
+        "icon": "elasticsearch",
+        "name": "Warm phase",
+        "role": "force merge / best_compression"
+      },
+      {
+        "id": "delete",
+        "col": 2,
+        "row": 0,
+        "icon": "filter",
+        "name": "Delete phase",
+        "role": "remove expired indexes"
+      },
+      {
+        "id": "monitor",
+        "col": 1,
+        "row": 1,
+        "icon": "monitor",
+        "name": "Staged policy rollout",
+        "role": "master CPU / task queue"
+      }
+    ],
+    "edges": [
+      {
+        "from": "hot",
+        "to": "warm",
+        "label": "age 3 days",
+        "kind": "e"
+      },
+      {
+        "from": "warm",
+        "to": "delete",
+        "label": "age 60 days",
+        "kind": "e"
+      },
+      {
+        "from": "monitor",
+        "to": "warm",
+        "label": "control rate",
+        "kind": "n dash"
+      }
+    ],
+    "groups": [
+      {
+        "name": "ILM logical phases",
+        "nodes": [
+          "hot",
+          "warm",
+          "delete"
+        ],
+        "kind": "gb"
+      }
+    ],
+    "note": "Logical index phases, not separate hardware tiers. Policy rollout starts with older indexes and expands gradually."
+  }
+]

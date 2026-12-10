@@ -1,22 +1,14 @@
 # data-platform-portfolio
 
-이 레포지토리는 **데이터 파이프라인·플랫폼 엔지니어링 경험을 실제 구현 사례 중심으로 정리한 포트폴리오**입니다.
-단순 기술 나열이 아닌, *문제 정의 → 구조 설계 → 실행 → 정량적 성과*의 흐름으로 구성되어 있으며,
-운영 환경에서의 **안정성·확장성·비용 효율·컴플라이언스 개선 경험**을 재현 가능한 형태로 담았습니다.
+데이터 파이프라인을 구축하고 운영하면서 해결한 문제와 판단 근거를 정리했습니다. 로그 수집과 적재, 배치 운영, 데이터 접근 권한, 사내 AI 도구와 관측 환경을 다룹니다.
+
+각 프로젝트에는 맡은 범위와 검증 결과를 적었습니다. 최근 업무의 상태는 2026-12-02 정리 자료를 기준으로 하며, 진행 중인 전환과 예상 효과는 완료 성과와 구분했습니다.
 
 ---
 
-## 🎯 포트폴리오 목표
+## 구성
 
-* 대규모 로그·데이터 파이프라인을 **클라우드·Kubernetes 환경에서 설계·운영한 경험을 구조적으로 정리**
-* 장애 대응, 성능 개선, 비용 절감 등 **비즈니스 임팩트가 있는 기술적 의사결정**을 명확히 전달
-* 실제 업무에서 사용한 기술을 **재현 가능한 코드·설정·문서**로 정리
-
----
-
-## 🧭 전체 구성 개요
-
-본 레포는 **프로젝트(Project) 중심 구조**로 구성되어 있으며, 각 프로젝트는 독립적으로 이해할 수 있도록 README와 예제 설정을 포함합니다.
+프로젝트별 README에서 문제와 구현, 검증 결과를 확인할 수 있습니다. 공개 가능한 코드와 예제 설정은 해당 디렉터리에 함께 두었습니다.
 
 ```
 data-platform-portfolio/
@@ -26,12 +18,12 @@ data-platform-portfolio/
 
 ---
 
-## 📌 주요 프로젝트 목록
+## 주요 프로젝트
 
-### 1️⃣ [Streaming Log Pipeline](projects/01-streaming-log-pipeline)
+### 1. [Streaming Log Pipeline](projects/01-streaming-log-pipeline)
 
 - **GKE → Vector Agent (DaemonSet/File Source) → Kafka → Elasticsearch** 기반 쿠버네티스 환경 로그 파이프라인 (기존 Pub/Sub 제거 및 노드 직접 수집 구조 전환으로 약 60% 비용 절감)
-- **VM → Logstash → Kafka → Elasticsearch** 기반 vm 환경 로그 파이프라인
+- **VM → Logstash → Kafka → Elasticsearch** 기반 VM 환경 로그 파이프라인
 
 * 로그 유실 99% 이상 감소 (일간 1,000건 → 3건 이내) 및 스파이크성 로그 유실 원천 차단
 * 불필요한 GCP Managed 서비스(Pub/Sub, Cloud Logging Sink) 제거로 로깅 비용 약 60% 절감
@@ -39,70 +31,99 @@ data-platform-portfolio/
 * App of Apps 관리 영역과 별도로, 미관리 서비스에는 공식 Vector chart를 포함한 Umbrella Helm chart를 구성
 * Consumer 서버 수 약 50대 → 5대 축소 및 Inter-Region 네트워크 비용 절감
 
-### 2️⃣ [BigQuery 관리](projects/02-bigquery-management)
+### 2. [BigQuery 관리](projects/02-bigquery-management)
 
 BigQuery 운영을 위한 **Custom IAM Role 설계, MySQL↔BigQuery 타입 이슈 대응, 운영 관리 SQL 정리**
 
 * Scheduled Query 편집을 위해 Admin 권한을 대체하는 Custom Role 설계
 * MySQL → BigQuery 적재 시 타입 불일치 이슈 문서화로 재발 방지
-* 미사용 테이블·샤딩 테이블 점검 SQL로 운영 관리 효율 개선
+* 미사용 테이블, 샤딩 테이블 점검 SQL로 운영 관리 효율 개선
 
-### 3️⃣ [ksqlDB, Kafka Connect PoC](projects/03-ksqldb-kafka-connect-poc)
+### 3. [ksqlDB, Kafka Connect PoC](projects/03-ksqldb-kafka-connect-poc)
 
-**ksqlDB와 Kafka Connect**를 활용하여 실시간 얼럿 시스템 PoC
+**ksqlDB와 Kafka Connect**로 초 단위 이상 탐지와 알림 전송을 검증했습니다.
 
-* 공식 Helm Chart 노후화로 Helm Chart 직접 작성하여 배포
-* 기존 최소 1분 주기 Alert -> 초단위 얼럿 구성 레퍼런스 확보
+* 노후화된 공식 Helm Chart 대신 PoC용 차트를 직접 작성해 배포
+* 최소 1분 주기 알림을 초 단위로 줄일 수 있는지 확인
 
-### 4️⃣ [Redash 오픈소스 커스터마이징](projects/04-security-redash-export-control)
+### 4. [Redash 오픈소스 커스터마이징](projects/04-security-redash-export-control)
 
-Redash Backend·Frontend 코드 수정
+Redash Backend, Frontend 코드 수정
 
 * 개인정보 테이블 Export 차단 기능 구현
-* 보안·컴플라이언스 요구사항을 코드 레벨에서 해결
+* 보안, 컴플라이언스 요구사항을 코드 레벨에서 해결
 
-### 5️⃣ [Airflow + Embulk ETL Migration](projects/05-airflow-embulk-migration)
+### 5. [Airflow + Embulk ETL Migration](projects/05-airflow-embulk-migration)
 
 Jenkins 기반 배치 작업을 **Airflow(KubernetesPodOperator)**로 마이그레이션
 
 * 배치 파이프라인 표준화
 * 운영 안정성 및 확장성 개선
 
-### 6️⃣ [AI Transformation (AX) · Claude Team Plan & Custom MCP](projects/06-ax)
+### 6. [비개발자용 데이터 접근 플랫폼과 사내 MCP](projects/06-ax)
 
-Claude Team Plan을 사내 공식 AI 도구로 채택하고, 데이터 사일로를 줄이기 위해 Google Sheets·BigQuery·Discovery MCP를 구축했습니다. MCP와 LiteLLM은 모두 AX를 지원하지만 서로 다른 과제이며, LiteLLM은 7번 프로젝트에서 별도로 다룹니다.
+분석 전용 BigQuery 프로젝트와 그룹 기반 권한을 설계하고, Claude에서 데이터와 문서를 사용하는 MCP 서버 5종을 운영했습니다.
 
-* Google Sheets MCP: 공식 MCP가 없어 직접 구축하고, 특정 Shared Drive의 스프레드시트만 편집하도록 제한해 GKE에 배포
-* BigQuery MCP: 비개발자 조회를 MCP 전용 프로젝트로 한정하고 Origin 프로젝트의 허용된 Dataset만 연결
-* Discovery MCP: Data Lake·Warehouse·Mart의 원천·예약 쿼리 변환 흐름을 `asset_id`와 Lineage로 탐색하고 MCP Apps로 UI 제공
+* 비개발 12개 그룹의 운영 프로젝트 BigQuery 롤 29건 회수
+* 데이터셋 36개를 그룹 33개로 관리하고 권한 현황 문서 자동 생성
+* 감사 로그와 BigQuery JOBS를 96.2% 매칭해 사용자별 실행과 과금 스캔량 분석
+* 비용 하드 한도는 미적용 상태이며 dry-run과 한도 초과 표시까지 구현
 
-### 7️⃣ [LiteLLM on GKE · Cloud SQL 마이그레이션과 DB Connection 안정화](projects/07-litellm-cloudsql-migration)
+### 7. [LiteLLM on GKE, Cloud SQL 마이그레이션과 DB Connection 안정화](projects/07-litellm-cloudsql-migration)
 
-프로젝트 단위에 머물던 Gemini API 사용 정보를 팀·기능 단위로 관리하기 위해 LiteLLM을 GKE에 배포했습니다. 이후 Cloud SQL 이전, PgBouncer, KEDA, Cloud Armor·IAP 접근 경계와 멀티 리전 fallback을 운영 과제로 확장했습니다.
+프로젝트 단위에 머물던 Gemini API 사용 정보를 팀, 기능 단위로 관리하기 위해 LiteLLM을 GKE에 배포했습니다. 이후 Cloud SQL 이전, PgBouncer, KEDA, Cloud Armor, IAP 접근 경계와 멀티 리전 fallback을 운영 과제로 확장했습니다.
 
-* 팀·기능별 Virtual Key와 개발 30일·운영 1년 수명 정책으로 비용과 책임 단위 분리
+* 팀, 기능별 Virtual Key와 개발 30일, 운영 1년 수명 정책으로 비용과 책임 단위 분리
 * Prisma migration과 데이터 이관을 컷오버 하루 전에 수행해 실제 전환 구간에서 DB 복원 작업 제거
 * PgBouncer 도입으로 최대 100개인 Cloud SQL 연결을 40개 미만으로 유지
 
-### 8️⃣ [Discovery MCP · 대화형 데이터 카탈로그](projects/08-discovery-mcp)
+### 8. [Discovery MCP - 데이터 카탈로그와 리니지](projects/08-discovery-mcp)
 
-BigQuery 카탈로그와 Airflow 수집 데이터를 기반으로 자산 검색·상세·Lineage·비용·Staleness·PII 후보 탐색을 제공하는 MCP Apps 프로젝트
+BigQuery 6개 프로젝트, MySQL 17개 DB와 로그 파이프라인을 수집해 데이터의 출처와 사용처를 Claude에서 탐색하도록 만들었습니다.
 
-* `catalog_*` 계약과 provider-aware `asset_id`로 BigQuery·MySQL·BI·파이프라인 자산을 연결
-* root 중심 bounded BFS와 노드·엣지 상한으로 예측 가능한 Lineage 응답 구성
-* 고정 조회·OAuth·PKCE·감사 로그를 적용하고, 검색·그래프·채팅 컨텍스트를 하나의 Prefab UI 흐름으로 연결
+* 기본 프로젝트 보정과 90일 재적재로 컬럼 출처 추적률 20.9% → 88.0%
+* 중단된 로그 파이프라인 4개 발견, 일부 오류 수정과 리소스 정리
+* 미사용 예약쿼리 후보 38개 확인. 담당자 확인과 정리는 후속 과제
+* 카탈로그와 MCP 배포 완료, 수집 범위와 데이터 품질 개선 진행 중
 
-### 9️⃣ [Claude Metric Monitoring · Signal to Seat Decision](projects/09-claude-metric-monitoring)
+### 9. [Claude Metric Monitoring, Signal to Seat Decision](projects/09-claude-metric-monitoring)
 
-Claude Code와 claude.ai의 사용 흔적을 OpenTelemetry·ClickHouse·BigQuery Mart로 모아 좌석 배정과 사용 정책을 검토할 수 있는 모니터링 환경 구축
+Claude Code와 claude.ai의 사용 흔적을 OpenTelemetry, ClickHouse, BigQuery Mart로 모아 좌석 배정과 사용 정책을 검토할 수 있는 모니터링 환경 구축
 
-* Claude Code·Chat·Delivery 신호를 익명 집계하고 HOT/COLD/Mart 수명주기로 분리
-* Premium 상향 후보 기준을 단일 중앙값에서 사용 강도·지속성 상위 25% 경계값을 함께 충족하는 방식으로 바꿔 과다한 후보군을 관리자 검토 가능한 규모로 축소
-* 메모리 한도, UTC/KST 기준, PII·원문 로깅 경계를 운영 이슈로 기록하고 검증 가능한 형태로 관리
+* Claude Code, Chat, Delivery 신호를 익명 집계하고 HOT/COLD/Mart 수명주기로 분리
+* Premium 상향 후보 기준을 단일 중앙값에서 사용 강도, 지속성 상위 25% 경계값을 함께 충족하는 방식으로 바꿔 과다한 후보군을 관리자 검토 가능한 규모로 축소
+* 메모리 한도, UTC/KST 기준, PII, 원문 로깅 경계를 운영 이슈로 기록하고 검증 가능한 형태로 관리
+
+### 10. [Logstash에서 Kafka Connect로 로그 적재 이관](projects/10-logstash-kafka-connect-migration)
+
+VM에 흩어진 적재 설정을 GKE와 GitOps로 옮기고 기존 데이터 형식을 맞췄습니다.
+
+* 사내 SMT 개발과 테스트 685개, 최대 토픽 549만 건 병행 대조
+* 7개 장애 시험에서 유실 0, 저장소 문서 중복 0 확인
+* dev 파이프라인 173개와 운영 BigQuery 스트리밍 전환 완료
+* 운영 ES 본 전환 진행 중. VM 철거와 예상 비용 절감은 완료 성과에서 제외
+
+### 11. [ClickStack과 OpenTelemetry로 데이터 플랫폼 관측 통합](projects/11-observability-platform)
+
+Kubernetes와 VM 27대의 로그, 메트릭, 이벤트를 모으고 수집 품질과 저장소 장애를 개선했습니다.
+
+* 운영 ClickStack 컷오버와 dev의 ArgoCD 관리 이전 완료
+* 로그 이중 수집 제거, ClickHouse 메모리 초과와 TTL 삭제 실패 원인 분석 및 조치
+* 대시보드 8개와 알림 37개, 인계 문서 구성(2026-11-27 기준)
+* 구 스택 철거는 완료 여부 미확인, 일부 VM 감시와 운영 설정 정리는 남은 과제
+
+### 12. [Airflow 3 이관과 배치 태스크 리소스 조정](projects/12-airflow3-migration)
+
+Airflow 2.11의 활성 DAG 63개를 옮기고 배치 리소스와 대기 병목을 분석했습니다.
+
+* 신규 2개를 포함해 활성 DAG 65개로 전환, 이후 48시간 failed 0건
+* 성공 상태의 0행 적재 등 버전 변경 문제를 수정하고 2.11 환경 철거
+* 09-15와 09-16 비교에서 node-hours 약 10% 감소, 태스크/node-hour 약 37% 증가
+* 대용량 XCom과 유지보수 중 중복 적재 방지는 후속 과제
 
 ---
 
-## 📊 정량적 성과 요약
+## 정량적 성과
 
 | 구분                | Before       | After            | 성과               |
 | ----------------- | ------------ | ---------------- | ---------------- |
@@ -112,30 +133,39 @@ Claude Code와 claude.ai의 사용 흔적을 OpenTelemetry·ClickHouse·BigQuery
 | 자산 수집 공수          | 16시간         | 2시간              | 약 85% 절감         |
 | BigQuery 비용       | 온디맨드 단가 인상   | Storage Model 전환 | 약 25% 비용 인상 방어   |
 | Cloud SQL 연결      | 최대 100개 도달    | 40개 미만           | PgBouncer로 안정화    |
-| Premium 상향 후보   | 중앙값 기준 과다 추천 | 강도·지속성 상위 25% 기준 소수 후보 | 좌석 검토 신호 정밀화 |
+| Premium 상향 후보   | 중앙값 기준 과다 추천 | 강도, 지속성 상위 25% 기준 소수 후보 | 좌석 검토 신호 정밀화 |
+| 컬럼 출처 추적률 | 20.9% | 88.0% | 기본 프로젝트 보정과 90일 재적재 |
+| 운영 프로젝트 권한 | 비개발 그룹에 직접 부여 | 롤 29건 회수 | 분석 프로젝트와 그룹 ACL로 전환 |
+| 배치 처리량 | 13.9 태스크/node-hour | 19.1 태스크/node-hour | 약 37% 증가, 09-15와 09-16 비교 |
+| 배치 node-hours | 27.7 | 25.0 | 약 10% 감소, 위와 같은 날짜 비교 |
+
+최근 프로젝트의 수치는 문서에 적은 검증 기간과 범위의 결과입니다. Kafka Connect 예상 절감액과 아직 정리하지 않은 예약쿼리의 비용은 이 표에 포함하지 않았습니다.
 
 ---
 
-## 🛠️ 사용 기술 스택
+## 다이어그램
+
+아키텍처는 [stack-diagram으로 만든 다이어그램](tools/diagrams/README.md)으로 정리했습니다. 각 프로젝트에 라이트/다크 이미지와 HTML 원본을 함께 두었습니다.
+
+## 사용 기술
 
 * **Cloud**: GCP(GKE, Pub/Sub, BigQuery, GCS, Cloud Build), AWS
-* **Streaming / Log**: Kafka, Vector, Fluent-Bit, Logstash, Elasticsearch, Kibana
+* **Streaming / Log**: Kafka, Kafka Connect, Java SMT, Vector, Fluent-Bit, Logstash, Elasticsearch, Kibana
 * **Data / ETL**: Airflow, Embulk, BigQuery, PostgreSQL, Cloud SQL, PgBouncer
-* **Kubernetes / DevOps**: Helm, ArgoCD, KEDA, GitOps
+* **Kubernetes / DevOps**: Helm, ArgoCD, Argo Rollouts, KEDA, GitOps, Terraform
 * **AI / AX**: Claude Team Plan, MCP (Model Context Protocol), MCP Apps, LiteLLM Proxy
 * **Observability / Analytics**: OpenTelemetry, ClickHouse, HyperDX, GCS Parquet, BigQuery Mart, Looker
 * **AI Platform Operations**: KEDA, Cloud Armor, IAP, PgBouncer, Multi-region fallback
-* **Language**: Python, SQL, Shell, Google Apps Script
+* **Language**: Python, Java, SQL, Shell, Google Apps Script
 
 ---
 
-## ✨ 이 포트폴리오를 통해 전달하고 싶은 점
+## 작업에서 중요하게 보는 것
 
-* 문제를 단순히 해결하는 것이 아니라 **재발하지 않도록 구조를 개선**합니다.
-* 기술 도입의 목적을 항상 **운영 안정성·비용·조직 생산성** 관점에서 판단합니다.
-* 성공과 실패를 모두 경험으로 축적하며, **다음 선택의 품질을 높이는 엔지니어링**을 지향합니다.
+* 전환 전후의 데이터와 실패 경로를 직접 대조합니다.
+* 처리량, 메모리, 대기 시간을 나눠 보고 병목에 맞게 설정을 바꿉니다.
+* 구현한 기능과 함께 운영 절차, 복구 방법, 남은 제약을 기록합니다.
 
 ---
 
-> 본 레포지토리는 실제 업무 경험을 기반으로 작성되었으며,
-> 민감한 정보는 제거하거나 샘플 형태로 대체하였습니다.
+> 실제 업무 경험을 바탕으로 작성했습니다. 내부 식별자와 민감한 데이터는 제거하거나 예제로 바꿨습니다.
