@@ -2,7 +2,7 @@
 
 ## Overview
 
-BigQuery 기반 데이터 적재·운영 환경에서 발생하던 권한 과다 부여 문제,  
+BigQuery 기반 데이터 적재, 운영 환경에서 발생하던 권한 과다 부여 문제,  
 스키마 불일치로 인한 적재 오류,  
 운영 중 방치된 테이블 관리 이슈를 해결하기 위해  
 Custom IAM Role 설계, 타입 가이드 문서화, 운영 관리 쿼리를 정리한 프로젝트입니다.
@@ -21,8 +21,12 @@ Custom IAM Role 설계, 타입 가이드 문서화, 운영 관리 쿼리를 정�
 
 ## Architecture
 
-MySQL → BigQuery → BigQuery Scheduled Query (Transform) → Analytics / BI  
-(Looker Studio, Redash)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../assets/diagrams/bigquery-management-dark.png">
+  <img src="../../assets/diagrams/bigquery-management.png" alt="MySQL에서 BigQuery 예약쿼리와 BI로 이어지는 데이터 흐름">
+</picture>
+
+[다이어그램 HTML 원본](../../assets/diagrams/bigquery-management.html)
 
 ## Key Decisions
 
@@ -102,3 +106,7 @@ MySQL → BigQuery → BigQuery Scheduled Query (Transform) → Analytics / BI
 
 - 미사용 테이블 자동 알림 기능 추가
 - 샤딩 테이블 → 파티션 테이블 마이그레이션 가이드 확장
+
+## 후속 작업
+
+이후 분석 전용 프로젝트와 그룹 기반 권한을 구성한 과정은 [데이터 접근 플랫폼](../06-ax)에서 다룹니다. 운영 프로젝트 권한 회수, 데이터셋 ACL 관리 도구와 감사 로그 기반 비용 분석을 포함합니다.

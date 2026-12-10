@@ -16,25 +16,12 @@ DAG 로직과 작업 정의를 분리하고, **YAML 기반 Job 선언 + 공통 F
 
 ## Architecture
 
-```text
-[daily_jobs.py (DAG)]
-        |
-        v
-[Task(Config Loader)]
-        |
-        v
-[daily_jobs.yml]
-        |
-        v
-[EmbulkDagFactory]
-        |
-        v
-[KubernetesPodOperator]
-        |
-        |- ConfigMap (job.yml.liquid)
-        |- Secret Volume (DB, BQ)
-        |- Embulk Container
-````
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../assets/diagrams/embulk-batch-dark.png">
+  <img src="../../assets/diagrams/embulk-batch.png" alt="YAML 작업 정의에서 Embulk Pod와 BigQuery 적재로 이어지는 배치 구조">
+</picture>
+
+[다이어그램 HTML 원본](../../assets/diagrams/embulk-batch.html)
 
 ## Key Decisions
 
@@ -58,7 +45,7 @@ airflow/dags/
     └── daily_jobs.yml
 ```
 
-### [Job 정의 – config/daily_jobs.yml](./airflow/docs/embulk_job_definition.md)
+### [Job 정의 - config/daily_jobs.yml](./airflow/docs/embulk_job_definition.md)
 
 ```yaml
 embulk_tasks:
@@ -96,3 +83,7 @@ embulk_tasks:
 
 * KEDA 기반 Embulk Pod Auto Scaling을 검토할 예정입니다.
 * Jira MCP, GitHub MCP 연동을 통해 적재 티켓을 자동으로 읽고 YAML 내용을 추가한 뒤 브랜치를 push하는 자동화를 구현할 예정입니다.
+
+## 후속 작업
+
+이 배치 구조를 운영하며 진행한 [Airflow 3 이관과 리소스 조정](../12-airflow3-migration)에는 DAG 전환 검증, 전용 노드풀 배치, 메모리와 Pool 병목 분석을 정리했습니다.

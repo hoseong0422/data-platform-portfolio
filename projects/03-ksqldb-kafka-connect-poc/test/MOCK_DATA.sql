@@ -1,3 +1,4 @@
+-- Synthetic example data only. Names, emails, IPs and addresses are placeholders.
 -- 메시지가 넘어오는 토픽에 대한 스키마 정의 스트림 생성
 CREATE STREAM MOCK_DATA_STREAM_stream (
   id INT,

@@ -27,67 +27,12 @@
 
 ## Architecture
 
-```text
-┌──────────────────────────────────────────────────────────────┐
-│                        사용자                                  │
-└──────────────────┬───────────────────────────────────────────┘
-                   │ Export 요청
-                   v
-┌──────────────────────────────────────────────────────────────┐
-│                  Redash Frontend (React)                     │
-│  - fetch() 기반 다운로드                                        │
-│  - X-PII-Blocked 헤더 감지                                     │
-│  - Ant Design Notification 팝업                               │
-└──────────────────┬───────────────────────────────────────────┘
-                   │ GET /api/query_results/:id?filetype=csv
-                   v
-┌──────────────────────────────────────────────────────────────┐
-│              Redash Backend (Flask/Python)                   │
-│                                                              │
-│  [query_results.py]                                          │
-│       │                                                      │
-│       v                                                      │
-│  ┌─────────────────────────────┐                             │
-│  │ 1. Query/QueryResult 조회    │                             │
-│  │ 2. SQL text 추출             │                             │
-│  └──────────┬──────────────────┘                             │
-│             │                                                │
-│             v                                                │
-│  ┌─────────────────────────────┐                             │
-│  │   pii_helpers.py            │                             │
-│  │   - SQL 파싱 (RDB/BigQuery)  │                             │
-│  │   - 테이블명 추출              │                             │
-│  │   - 정책 매칭 검사             │                             │
-│  └──────────┬──────────────────┘                             │
-│             │                                                │
-│             v                                                │
-│      PII 테이블 발견?                                           │
-│      /             \                                         │
-│     Yes            No                                        │
-│     │              │                                         │
-│     v              v                                         │
-│  403 Forbidden   200 OK + File                               │
-│  + JSON body     (정상 다운로드)                                │
-│  + Custom Header                                             │
-└──────────────────┬───────────────────────────────────────────┘
-                   │ 정책 로드
-                   v
-┌──────────────────────────────────────────────────────────────┐
-│           ConfigMap (Kubernetes)                             │
-│  /etc/redash/policy/pii_policy.json                          │
-│  {                                                           │
-│    "by_datasource": {                                        │
-│      "1": {                                                  │
-│        "database": "production",                             │
-│        "tables": {                                           │
-│          "users": ["email", "phone"],                        │
-│          "customers": ["ssn"]                                │
-│        }                                                     │
-│      }                                                       │
-│    }                                                         │
-│  }                                                           │
-└──────────────────────────────────────────────────────────────┘
-````
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../assets/diagrams/redash-export-control-dark.png">
+  <img src="../../assets/diagrams/redash-export-control.png" alt="React와 Flask에서 ConfigMap 정책으로 Redash Export를 통제하는 구조">
+</picture>
+
+[다이어그램 HTML 원본](../../assets/diagrams/redash-export-control.html)
 
 ### 데이터 흐름
 

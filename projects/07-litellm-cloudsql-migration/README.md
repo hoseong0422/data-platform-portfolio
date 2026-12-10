@@ -1,4 +1,4 @@
-# LiteLLM on GKE · Cloud SQL 마이그레이션과 DB Connection 안정화
+# LiteLLM on GKE, Cloud SQL 마이그레이션과 DB Connection 안정화
 
 ## Overview
 
@@ -8,36 +8,26 @@ Kubernetes 클러스터 안에서 StatefulSet으로 운영하던 LiteLLM Postgre
 
 ## Platform Context
 
-LiteLLM은 단순히 Gemini API를 전달하는 Proxy가 아니라, 사내 서비스의 LLM 호출을 팀·기능 단위로 운영하기 위한 중앙 게이트웨이로 구성했습니다. 기존에는 Gemini API Key가 프로젝트 단위로 관리되어 어느 팀의 어떤 기능이 비용을 만들었는지 분리해 보기 어려웠습니다.
+LiteLLM은 단순히 Gemini API를 전달하는 Proxy가 아니라, 사내 서비스의 LLM 호출을 팀, 기능 단위로 운영하기 위한 중앙 게이트웨이로 구성했습니다. 기존에는 Gemini API Key가 프로젝트 단위로 관리되어 어느 팀의 어떤 기능이 비용을 만들었는지 분리해 보기 어려웠습니다.
 
-MCP가 Claude의 사내 데이터 접근 경계를 다루는 별도 과제라면, LiteLLM은 사내 서비스와 업무 자동화 도구의 LLM API 호출·Key·비용을 통제하는 과제입니다.
+MCP가 Claude의 사내 데이터 접근 경계를 다루는 별도 과제라면, LiteLLM은 사내 서비스와 업무 자동화 도구의 LLM API 호출, Key, 비용을 통제하는 과제입니다.
 
 ### Before → After
 
-```text
-[서비스 / 업무 자동화]
-          │
-          ▼
- [Gemini API Key 직접 호출]       [서비스 / 업무 자동화]
-  프로젝트 단위 비용만 확인                 │
-                                          ▼
-                              [Cloud Armor 허용 IP / IAP 대체 경로]
-                                          │
-                                          ▼
-                                  [LiteLLM on GKE]
-                              팀·기능 Key / 비용 / 사용량
-                                          │
-                                          ▼
-                                  [Gemini API]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../assets/diagrams/llm-gateway-dark.png">
+  <img src="../../assets/diagrams/llm-gateway.png" alt="직접 API 호출에서 Cloud Armor, IAP와 LiteLLM을 통한 호출로의 전환">
+</picture>
+
+[다이어그램 HTML 원본](../../assets/diagrams/llm-gateway.html)
 
 ### Key Policies
 
-- 팀·기능별 Virtual Key로 호출 주체와 비용 책임을 나눴습니다.
+- 팀, 기능별 Virtual Key로 호출 주체와 비용 책임을 나눴습니다.
 - 개발환경 Key 수명은 30일, 운영환경 Key 수명은 1년으로 구분했습니다.
-- Key별 예산·접근 가능 모델·Rate Limit을 관리할 수 있도록 했습니다.
+- Key별 예산, 접근 가능 모델, Rate Limit을 관리할 수 있도록 했습니다.
 - 기본 경로는 Cloud Armor에서 허용 IP 대역을 통제했습니다.
-- Google Apps Script처럼 outbound IP를 특정하기 어려운 호출 주체는 서비스·도메인을 분리하고 IAP로 접근을 통제했습니다.
+- Google Apps Script처럼 outbound IP를 특정하기 어려운 호출 주체는 서비스, 도메인을 분리하고 IAP로 접근을 통제했습니다.
 
 ### Operating Improvements
 
@@ -54,38 +44,18 @@ GKE 배포 후 운영에서 드러난 병목을 다음 구조로 확장했습니
 
 ## Architecture
 
-### Before
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../assets/diagrams/litellm-database-dark.png">
+  <img src="../../assets/diagrams/litellm-database.png" alt="LiteLLM의 클러스터 내부 PostgreSQL에서 PgBouncer와 Cloud SQL로의 전환">
+</picture>
 
-```text
-[내부 서비스 / 업무 자동화]
-              │
-              ▼
-       [LiteLLM Pods]
-              │
-              ▼
-[In-cluster PostgreSQL StatefulSet]
-```
-
-### After
-
-```text
-[내부 서비스 / 업무 자동화]
-              │
-              ▼
-       [LiteLLM Pods]
-              │
-              ▼
-          [PgBouncer]
-              │
-              ▼
- [Cloud SQL for PostgreSQL 17]
-```
+[다이어그램 HTML 원본](../../assets/diagrams/litellm-database.html)
 
 ## Problem
 
 ### 1. In-cluster PostgreSQL의 운영 부담
 
-LiteLLM의 인증·팀·비용 데이터를 단일 PostgreSQL StatefulSet에 저장하고 있었습니다. 데이터베이스 가용성, 백업, 복구와 스토리지 관리를 Kubernetes 클러스터 안에서 직접 책임져야 했고, 장애 시 LiteLLM 전체가 영향을 받는 구조였습니다.
+LiteLLM의 인증, 팀, 비용 데이터를 단일 PostgreSQL StatefulSet에 저장하고 있었습니다. 데이터베이스 가용성, 백업, 복구와 스토리지 관리를 Kubernetes 클러스터 안에서 직접 책임져야 했고, 장애 시 LiteLLM 전체가 영향을 받는 구조였습니다.
 
 ### 2. PostgreSQL 버전 차이
 
@@ -123,24 +93,12 @@ Rolling update 중에는 기존 파드와 신규 파드가 서로 다른 DB를 �
 
 ## Migration Flow
 
-```text
-[T-1일]
-Cloud SQL PG 17 준비
-  → Prisma migration 사전 적용
-  → 기존 DB 데이터 이관
-  → 무결성 및 LiteLLM 기동 검증
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../../assets/diagrams/litellm-cutover-dark.png">
+  <img src="../../assets/diagrams/litellm-cutover.png" alt="사전 DB 이관, endpoint 전환과 기능 검증, 기존 DB 철거 순서">
+</picture>
 
-[Cutover]
-Helm values의 DB endpoint 변경
-  → 신규 LiteLLM 파드 생성
-  → Cloud SQL 연결 확인
-  → 기존 Virtual Key 검증
-  → 실제 LLM 호출 검증
-  → 기존 파드 제거
-
-[안정화 후]
-In-cluster PostgreSQL 폐기
-```
+[다이어그램 HTML 원본](../../assets/diagrams/litellm-cutover.html)
 
 ## Post-migration Issue: DB Connection Full
 
@@ -148,11 +106,7 @@ Cloud SQL 전환 후 DB 연결 수가 `max_connections`인 100개에 도달하�
 
 애플리케이션과 Cloud SQL 사이에 PgBouncer를 추가했습니다. 여러 클라이언트 연결을 제한된 DB 연결로 중계한 뒤부터 실제 연결 수를 40개 미만으로 유지하고 있습니다.
 
-```text
-Before: LiteLLM Pods ──────────────> Cloud SQL (Connection Full)
-
-After : LiteLLM Pods ─> PgBouncer ─> Cloud SQL (< 40 / max 100)
-```
+연결 풀 도입 후 경로는 위 Architecture 다이어그램의 After migration 영역에 표시했습니다.
 
 ## Validation
 
@@ -185,7 +139,7 @@ After : LiteLLM Pods ─> PgBouncer ─> Cloud SQL (< 40 / max 100)
 
 사전 리허설에서 PostgreSQL 버전 차이와 LiteLLM migration 구조를 먼저 확인했습니다. 스키마 적용과 데이터 복원, 애플리케이션 전환을 나눠 진행한 덕분에 컷오버 당일에는 파드 교체와 기능 검증에 집중할 수 있었습니다.
 
-DB 연결 한도 검증은 부족했습니다. 데이터 정합성과 기능만 확인할 것이 아니라 파드·워커 수에 따른 Connection Pool 크기, DB 연결 한도와 장애 임계치까지 리허설에 포함해야 한다는 교훈을 얻었습니다.
+DB 연결 한도 검증은 부족했습니다. 데이터 정합성과 기능만 확인할 것이 아니라 파드, 워커 수에 따른 Connection Pool 크기, DB 연결 한도와 장애 임계치까지 리허설에 포함해야 한다는 교훈을 얻었습니다.
 
 ## Tech Stack
 
@@ -195,4 +149,4 @@ DB 연결 한도 검증은 부족했습니다. 데이터 정합성과 기능만 
 - **Resilience**: Multi-region fallback
 - **Migration / Validation**: Kubernetes Job, pg_dump, pg_restore, SQL
 
-> 실제 업무 경험을 바탕으로 작성했으며, 내부 클러스터·계정·Secret 등 민감한 식별 정보는 제거하거나 일반화했습니다.
+> 실제 업무 경험을 바탕으로 작성했으며, 내부 클러스터, 계정, Secret 등 민감한 식별 정보는 제거하거나 일반화했습니다.
