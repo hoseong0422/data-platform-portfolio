@@ -1,0 +1,16 @@
+<table>
+  <tr><th>상태</th><th>레포</th><th>PR</th><th>제목</th><th>작성자</th><th>머지</th><th>자산</th></tr>
+  {% for r in rows %}
+  <tr>
+    <td><span class="badge {{ STATES[r.state][1] }}">{{ STATES[r.state][0] }}</span></td>
+    <td class="small">{{ r.repo.split("/")[1] }}</td>
+    <td><a href="/ui/contexts/{{ r.subject_id }}">#{{ r.number }}</a></td>
+    <td>{{ r.title }}{% if r.summary %}<div class="small muted summary">{{ r.summary | markdown | safe }}</div>{% endif %}{% if r.state == "needs_why" and r.question %}<div class="small muted">확인할 것: {{ r.question }}</div>{% endif %}</td>
+    <td class="small">{{ r.author_login }}</td>
+    <td class="small muted">{{ (r.merged_at or "")[:10] }}</td>
+    <td class="small muted">{{ r.assets or "" }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="7" class="muted">없음</td></tr>
+  {% endfor %}
+</table>

@@ -1,0 +1,83 @@
+{{- /*
+replicas 는 값으로 열지 않는다 — 반드시 1.
+- Slack Socket Mode 는 연결이 여러 개면 이벤트가 아무 연결로나 간다
+- SQLite(RWO PVC) 는 단일 writer
+롤링 업데이트도 잠깐 2개가 뜨므로 Recreate.
+*/}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "contexthub.fullname" . }}
+  labels:
+    {{- include "contexthub.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "contexthub.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "contexthub.selectorLabels" . | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+    spec:
+      serviceAccountName: {{ .Values.serviceAccount.name }}
+      automountServiceAccountToken: false
+      # Service 링크 환경변수를 끈다. 켜 두면 같은 ns 의 Service `contexthub` 때문에
+      # CONTEXTHUB_PORT=tcp://<ClusterIP>:8765 가 주입되고, 앱 설정(접두어 CONTEXTHUB_)이 그것을
+      # port 로 읽어 기동에 실패한다 (2026-10-30 첫 배포에서 CrashLoopBackOff). 앱은 Service 를 env 로 찾지 않는다.
+      enableServiceLinks: false
+      # PSA restricted:v1.35 를 통과하는 설정 (Application 의 namespace 라벨)
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: contexthub
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          # 이미지 기본 포트(8765) 대신 values.containerPort 로 띄운다 — 헬스체크 방화벽이 여는 포트여야 한다
+          command: ["uvicorn", "contexthub.app:app", "--host", "0.0.0.0", "--port", "{{ .Values.containerPort }}"]
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.containerPort }}
+          envFrom:
+            - configMapRef:
+                name: {{ include "contexthub.fullname" . }}
+            - secretRef:
+                name: {{ .Values.existingSecret }}
+          env:
+            - name: CONTEXTHUB_DATA_DIR
+              value: /data
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            # readOnlyRootFilesystem 이라 임시 경로를 따로 둔다
+            - name: tmp
+              mountPath: /tmp
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            initialDelaySeconds: 20
+            periodSeconds: 30
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ include "contexthub.fullname" . }}-data
+        - name: tmp
+          emptyDir: {}

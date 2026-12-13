@@ -129,6 +129,7 @@ Airflow 2.11의 활성 DAG 63개를 옮기고 배치 리소스와 대기 병목�
 * 근거 부족 상태와 출처를 표시하고 작성자가 보강할 수 있는 흐름 구성
 * 맥락 66건, 질의 25개 평가에서 Recall@5 0.96 유지, MRR 0.92에서 0.94로 개선
 * 개인 동의 기반 발췌, 마스킹, 회사 계정 인증과 보관 기한 적용
+* 12월 8일 기준 PR 맥락 534건, 실제 이용자 2명. 총 조회 1,589건 중 일괄 호출 923건을 제외한 666건 기록
 * 서비스 운영과 Orca 플러그인 로컬 PoC를 구분. 팀 배포와 백업은 완료 범위에서 제외
 
 ---
@@ -150,6 +151,23 @@ Airflow 2.11의 활성 DAG 63개를 옮기고 배치 리소스와 대기 병목�
 | 배치 node-hours | 27.7 | 25.0 | 약 10% 감소, 위와 같은 날짜 비교 |
 
 최근 프로젝트의 수치는 문서에 적은 검증 기간과 범위의 결과입니다. Kafka Connect 예상 절감액과 아직 정리하지 않은 예약쿼리의 비용은 이 표에 포함하지 않았습니다.
+
+---
+
+## 설명을 뒷받침하는 코드
+
+2026-12-13에 제공된 비식별화 소스에서 구현과 회귀 테스트를 선별했습니다. 운영에서 측정한 수치, 공개 코드로 확인할 설계, 설명을 위해 재작성한 예시를 구분했습니다.
+
+| 프로젝트 | 코드에서 검토할 내용 |
+| --- | --- |
+| [Kafka Connect 이관](projects/10-logstash-kafka-connect-migration) | Java SMT, Logstash 출력 픽스처, 설정 lint, DLQ 진단, 운영 Helm 차트 |
+| [Discovery](projects/08-discovery-mcp) | 카탈로그 DDL과 변환, [행 단위·논리 키·재처리 계약](projects/08-discovery-mcp/MODELING.md), 수집 파서, MCP 조회 |
+| [데이터 접근 플랫폼](projects/06-ax) | BigQuery 참조 검사, 문서 접근 정책, OAuth·감사 로그, 가짜 API 기반 테스트 |
+| [관측 플랫폼](projects/11-observability-platform) | JMX 설정과 저장소 장애 진단 SQL 예시 |
+| [Airflow 3 이관](projects/12-airflow3-migration) | 태스크 리소스·Pool·노드 배치 정책과 버전 호환 코드 |
+| [개발 맥락 플랫폼](projects/13-development-context) | PR 근거 추출, SQLite 모델과 검색, 발췌 정책, MCP·UI·테스트 |
+
+[근거의 범위와 검증 방법](tools/portfolio-evidence/README.md)을 함께 정리했습니다. 실제 운영 로그·대화·계정·자격증명과 전체 배포 환경은 포함하지 않았습니다.
 
 ---
 

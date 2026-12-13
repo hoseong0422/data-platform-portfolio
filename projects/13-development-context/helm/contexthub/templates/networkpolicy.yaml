@@ -1,0 +1,18 @@
+{{- /*
+인증 없는 앱이라 클러스터 안 다른 파드의 인바운드를 모두 막으려는 정책이다. 아웃바운드(GitHub·Anthropic·Slack)는 연다.
+
+⚠️ 2026-10-30 확인: ops-prd 는 NetworkPolicy 애드온이 꺼져 있어(Dataplane V2 아님) 이 정책이 **적용되지 않는다**.
+실제 차단은 앱이 한다 — /mcp·/v1 은 127.0.0.1(port-forward)에서 온 요청만 받는다 (contexthub 0.2.1, design.md D-26).
+클러스터가 정책 적용을 켜면 그때부터 이중 방어가 되도록 남겨 둔다.
+*/}}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "contexthub.fullname" . }}-deny-ingress
+  labels:
+    {{- include "contexthub.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "contexthub.selectorLabels" . | nindent 6 }}
+  policyTypes: [Ingress]

@@ -1,0 +1,71 @@
+{
+  "date": "2026-12-13",
+  "python": "3.12.11",
+  "java_runtime": "22.0.1",
+  "java_source_target": "17",
+  "tests": {
+    "smt": {
+      "passed": 696,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "connect_tools": {
+      "passed": 28
+    },
+    "bigquery_mcp": {
+      "passed": 43
+    },
+    "google_docs_mcp": {
+      "passed": 71
+    },
+    "discovery_mcp": {
+      "passed": 27
+    },
+    "contexthub": {
+      "passed": 169,
+      "frozen_lock_environment_passed": 169
+    }
+  },
+  "checks": {
+    "python_ast_files": 150,
+    "maven_poms": 10,
+    "shell_syntax_files": 2,
+    "markdown_local_link_files": 34,
+    "non_template_yaml_files": 8,
+    "pyproject_files": 4,
+    "jsonl_fixture_rows": 411,
+    "helm_lint": [
+      "connect-default",
+      "connect-optional-features",
+      "contexthub",
+      "vector-umbrella"
+    ],
+    "helm_render": [
+      "connect-default",
+      "connect-optional-features",
+      "contexthub",
+      "vector-umbrella"
+    ],
+    "register_job_excluded_from_worker_service": true,
+    "diagnostic_sql_select_statements_parsed": 3
+  },
+  "test_environment_versions": {
+    "pytest": "9.2.0",
+    "pytest-asyncio": "1.5.0",
+    "mcp": "2.3.0",
+    "fastmcp": "4.2.9",
+    "fastapi": "0.168.0",
+    "pydantic": "2.14.4",
+    "sqlglot": "30.40.0",
+    "httpx": "0.29.0"
+  },
+  "limitations": [
+    "No production queries or deployments",
+    "No Docker image builds",
+    "No live API integration tests",
+    "No replay of historical volume/failure experiments",
+    "No internal search evaluation queries or operational DB",
+    "Airflow examples require private integration modules"
+  ]
+}

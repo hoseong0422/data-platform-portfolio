@@ -1,0 +1,12 @@
+apiVersion: v2
+name: contexthub
+description: |
+  머지된 PR 맥락을 Claude 에이전트가 정리하고, PR 작성자가 Slack DM 에서 승인한 것만
+  저장해 MCP 로 조회하게 하는 서비스.
+
+  코드·이미지 정본은 platform-repo 레포의 contexthub/ 이다. 이 차트는 그것을
+  ops-prd 에 띄우는 자리만 정의한다 (Deployment 1개 · PVC · ClusterIP · NetworkPolicy).
+type: application
+version: 0.1.0
+# 서버 이미지 태그 (platform-repo contexthub/server/pyproject.toml 의 version)
+appVersion: "0.13.0"

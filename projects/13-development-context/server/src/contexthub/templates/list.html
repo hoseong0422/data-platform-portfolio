@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}전체 맥락 · ContextHub{% endblock %}
+{% block content %}
+<form class="filters" method="get">
+  <select name="repo"><option value="">모든 레포</option>{% for r in facets.repos %}<option {{ "selected" if r == filters.repo }}>{{ r }}</option>{% endfor %}</select>
+  <select name="state"><option value="">모든 상태</option>{% for k, v in STATES.items() %}<option value="{{ k }}" {{ "selected" if k == filters.state }}>{{ v[0] }}</option>{% endfor %}</select>
+  <select name="author"><option value="">모든 작성자</option>{% for a in facets.authors %}<option {{ "selected" if a == filters.author }}>{{ a }}</option>{% endfor %}</select>
+  <input name="asset" placeholder="DAG·모듈·테이블 (예: P001, contexthub)" value="{{ filters.asset }}" size="28">
+  <input name="work_item" placeholder="Jira 키 (TICKET)" value="{{ filters.work_item }}" size="18">
+  <input name="q" placeholder="제목·본문 검색" value="{{ filters.q }}" size="20">
+  <button>찾기</button> <a href="/ui/contexts" class="small">초기화</a>
+</form>
+<p class="muted small">{{ rows|length }}건</p>
+{% include "_rows.html" %}
+{% endblock %}

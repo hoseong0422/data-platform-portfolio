@@ -1,0 +1,48 @@
+# contexthub 차트 기본값. 환경별 값은 devops/overlays/<env>/helm/contexthub-values.yaml
+
+image:
+  repository: ""        # overlay 에서 지정 (Artifact Registry)
+  tag: ""               # 비우면 Chart.appVersion
+  pullPolicy: IfNotPresent
+
+# Anthropic·Slack·GitHub 토큰. 클러스터에 external-secrets 가 없어 차트가 만들지 않는다.
+# 토큰을 담은 Secret은 배포 환경에서 별도로 생성한다.
+existingSecret: contexthub-secrets
+
+# 컨테이너가 듣는 포트. Service 포트(8765, 개발자 port-forward·MCP 설정이 쓰는 값)와 다르다.
+# 공개 예시 포트. 배포 대상의 Gateway와 헬스체크 설정에 맞춰 지정한다.
+containerPort: 8080
+
+serviceAccount:
+  name: contexthub
+
+config:
+  repos: ["example-org/airflow-dags"]
+  # 레포 → GitHub 로그인 목록. 여기 있는 레포는 이 사람들이 올린 PR 만 수집한다. 없는 레포는 전부 (contexthub D-51)
+  repoAuthors: {}
+  jiraProjects: ["PROJ"]
+  githubHost: github.com
+  githubApi: https://api.github.com
+  agentModel: claude-opus-5-5
+  agentEffort: high
+  pollIntervalSec: 120
+  logLevel: INFO
+  # github_login → Slack user id. 매핑이 없는 PR 작성자에게는 DM 을 보내지 않는다
+  people: {}
+  # 회사 Google 이메일 → GitHub 로그인. hook 의 Google ID 토큰으로 발췌 주인을 정할 때 쓴다 (contexthub D-31)
+  githubLogins: {}
+  # UI 로그인 콜백 기준 주소 — OAuth 클라이언트에 <publicUrl>/auth/callback 이 등록돼 있어야 한다 (contexthub D-33)
+  publicUrl: "http://localhost:8765"
+  # Slack 스레드 수집 미리보기 (contexthub D-41). 봇을 초대한 공개 채널만 읽는다 — bot scope channels:read·history 필요
+  slackCollectEnabled: false
+  # 이 GitHub 로그인이 참여한 스레드만 요약한다. 비우면 people 전체
+  slackCollectLogins: []
+  slackCollectHourKst: 7
+
+persistence:
+  storageClass: standard-rwo
+  size: 10Gi
+
+resources:
+  requests: {cpu: 100m, memory: 256Mi}
+  limits: {memory: 1Gi}

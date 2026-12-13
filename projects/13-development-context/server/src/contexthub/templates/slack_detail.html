@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}{{ r.title }} · Slack 수집 · ContextHub{% endblock %}
+{% block content %}
+<p class="small"><a href="/ui/slack">← Slack 수집 목록</a></p>
+<h2>{{ r.title }}</h2>
+<p>
+  <span class="badge {{ KINDS[r.kind][1] }}">{{ KINDS[r.kind][0] }}</span>
+  {% if STATUS[r.status] %}<span class="badge muted">{{ STATUS[r.status] }}</span>{% endif %}
+  <span class="badge {{ REVIEW[r.review][1] }}">{{ REVIEW[r.review][0] }}</span>
+</p>
+<p class="muted small">#{{ r.channel_name }} · 시작 {{ r.started_at[:10] }} · 메시지 {{ r.message_count }} · 참여 {{ r.participants | join(", ") }}
+  · 요약 {{ r.updated_at }} · <a href="{{ r.permalink }}" target="_blank" rel="noopener">Slack 에서 스레드 열기</a></p>
+{% if r.review == "adopted" %}<div class="notice">채택됨 — 팀 MCP 에서 <code>[slack {{ r.id }}]</code> 로 조회됩니다.</div>{% endif %}
+{% if r.review == "dropped" %}<div class="notice warn">휴지통에 있습니다 — 버린 지 {{ trash_days }}일이 지나면 자동으로 지워집니다.</div>{% endif %}
+
+{% if r.summary %}<div class="card"><b>요약</b>{{ r.summary | markdown | safe }}</div>{% endif %}
+
+<div class="card">
+  <b>전체 내용</b>
+  {% if r.points %}
+  <ul>
+    {% for p in r.points %}
+    <li>{{ p.text }} {% for href in r.links[loop.index0] %}<a class="small" href="{{ href }}" target="_blank" rel="noopener">[{{ loop.index }}]</a>{% endfor %}</li>
+    {% endfor %}
+  </ul>
+  <p class="muted small">[n] 은 그 문장의 근거 메시지입니다. 링크된 다른 메시지를 근거로 쓴 문장은 그 메시지로 갑니다.</p>
+  {% else %}<p class="muted">남길 내용이 없다고 판단한 스레드입니다.</p>{% endif %}
+</div>
+
+{% if r.shares %}
+<div class="card">
+  <b>공유된 곳</b> <span class="muted small">— 이 스레드를 링크로 공유한 스레드. 공유하며 덧붙인 내용은 위 요약에 반영됩니다</span>
+  <ul>
+    {% for s in r.shares %}
+    <li><a href="{{ s.url }}" target="_blank" rel="noopener">#{{ s.channel_name }}</a>
+      <span class="muted small">— 메시지 {{ s.message_count }} · {{ s.started_at[:10] }}</span></li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+{% if r.linked %}
+<div class="card">
+  <b>스레드에 걸린 Slack 메시지 링크</b>
+  <ul>
+    {% for l in r.linked %}
+    <li><a href="{{ l.url }}" target="_blank" rel="noopener">{% if l.channel_name %}#{{ l.channel_name }}{% else %}{{ l.channel_id }}{% endif %} 메시지</a>
+      {% if l.ok %}<span class="muted small">— 요약에 포함 (메시지 {{ l.message_count }})</span>
+      {% else %}<span class="small" style="color:var(--warn)">— 읽지 못함 (봇이 초대되지 않은 채널·비공개 채널·DM)</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+{% if r.pr_urls or r.jira_keys or r.assets %}
+<p class="small muted">
+  {% for u in r.pr_urls %}<a href="{{ u }}" target="_blank" rel="noopener">{{ u.split("/")[-3] }}#{{ u.split("/")[-1] }}</a> {% endfor %}
+  {% for k in r.jira_keys %}<code>{{ k }}</code> {% endfor %}
+  {% for a in r.assets %}<code>{{ a }}</code> {% endfor %}
+</p>
+{% endif %}
+
+<form method="post" action="/ui/slack/{{ r.id }}/review">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="back" value="/ui/slack/{{ r.id }}">
+  {% if r.review != "adopted" %}<button name="review" value="adopted" class="primary">채택 (팀 MCP 에 공개)</button>{% endif %}
+  {% if r.review != "dropped" %}<button name="review" value="dropped">버림 (휴지통으로)</button>{% endif %}
+  {% if r.review != "pending" %}<button name="review" value="pending">{% if r.review == "dropped" %}복원{% else %}대기로{% endif %}</button>{% endif %}
+  {% if r.reviewed_by %}<span class="muted small">{{ r.reviewed_by }} · {{ r.reviewed_at }}</span>{% endif %}
+</form>
+{% endblock %}

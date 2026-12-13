@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+{% if not user.github_login %}
+<div class="notice warn">{{ user.email }} 의 GitHub 로그인 매핑이 없어 내 PR 을 찾지 못합니다. 운영자에게 <code>config.githubLogins</code> 추가를 요청하세요. 전체 맥락은 볼 수 있습니다.</div>
+{% endif %}
+<p class="muted small">전체: 정리됨 {{ counts.get("documented", 0) }} · 근거 필요 {{ counts.get("needs_why", 0) }} · 사소함 {{ counts.get("trivial", 0) }}</p>
+
+<h2>근거 필요 — 내 PR</h2>
+<p class="muted small">PR 자료에 변경 이유가 없어 에이전트가 질문을 남긴 맥락입니다. 이유를 적으면 에이전트가 다듬어 반영하고 정리됨으로 바뀝니다.</p>
+{% set rows = needs_why %}{% include "_rows.html" %}
+
+<h2 style="margin-top:32px">최근 내 맥락</h2>
+<p class="muted small">머지되면 에이전트가 자동으로 정리한 맥락입니다. 틀린 곳이 있으면 고쳐 주세요.</p>
+{% set rows = recent %}{% include "_rows.html" %}
+{% endblock %}

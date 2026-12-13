@@ -81,6 +81,16 @@ text index가 있는 테이블에서 TTL 삭제가 반복 실패하며 오류 �
 - 토픽 메타데이터 수집이 삭제된 토픽을 다시 만드는 문제로 해당 수집기를 껐습니다. 재활성화 전 브로커의 토픽 자동 생성 설정을 정리해야 합니다.
 - 11월에 SigNoz로 백엔드를 변경하는 방안이 논의됐습니다. 완료 여부가 확인되지 않아 이 문서는 ClickStack 구축과 운영 당시의 결과를 다룹니다.
 
+## 조사 방식과 공개 근거
+
+| 조사 | 근거와 공개 범위 |
+| --- | --- |
+| 작은 파트와 Wide 머지 메모리 구분 | [읽기 전용 진단 SQL 예시](queries/README.md). 운영 조사 관점을 재작성했으며 당시 실행 SQL 원문은 아님 |
+| Connect·JVM 지표 수집 | [JMX 매핑과 Deployment](../10-logstash-kafka-connect-migration/helm/kafka-connect/README.md) |
+| 중복·라벨 오류 수정 | 09~10월 운영 조사·런북 기록 기반. 실제 로그·호스트별 수집 설정은 비공개 |
+
+노드 식별자가 없으면 여러 호스트의 같은 메트릭이 하나의 시계열로 겹칩니다. 그래서 서비스·노드처럼 안정적인 리소스 식별자와 매 실행 바뀌는 파드·태스크 정보를 분리했습니다. 지표 수를 줄이는 일과 서로 다른 원천이 섞이는 문제를 별도로 다뤘습니다.
+
 ## 사용 기술
 
 ClickStack, HyperDX, ClickHouse, Keeper, MongoDB, OpenTelemetry Collector, GKE, Helm, ArgoCD, Cloud Armor, Cloud NAT, GCS Parquet, BigQuery

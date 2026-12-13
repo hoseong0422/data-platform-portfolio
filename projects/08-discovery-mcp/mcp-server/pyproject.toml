@@ -1,0 +1,25 @@
+[project]
+name = "discovery-mcp"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.136.3",
+    # 프로토콜 2026-07-28 은 mcp 2.x 에만 있고, fastmcp 4.1.x 는 mcp>=2.3,<3 을 요구한다.
+    # 4.1.5 는 공개 2주가 지난 마지막 4.1.x(2026-11-01). 4.2 는 마이너 경계라 상한으로 막는다
+    # — 4.2 로 올릴 때 상한을 의도적으로 바꾼다(TICKET).
+    "fastmcp>=4.1.5,<4.2",
+    "google-auth>=2.49.2",
+    "google-cloud-bigquery>=3.41.0",
+    "google-cloud-bigquery-datatransfer>=3.23.0",
+    "httpx>=0.28.1",
+    "prefab-ui>=0.19.1",
+    "pydantic-settings>=2.14.0",
+    "redis>=8.0.0",
+    "uvicorn[standard]>=0.46.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["test"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

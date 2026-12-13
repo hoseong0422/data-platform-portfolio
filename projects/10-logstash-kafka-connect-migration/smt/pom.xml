@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Kafka Connect SMT (Single Message Transform) 애그리게이터.
+
+  프로덕션 커넥터가 실제로 로드하는 코드다. 여기가 정본이며, 사본을 다른 레포에 두지 않는다.
+
+  모듈:
+    date-sharded-topic — 레코드 시각으로 토픽명에 날짜를 붙여 BigQuery 일자 샤딩 테이블로 라우팅한다.
+    fixed-schema-json  — schemaless JSON 에 고정 스키마를 입혀 Connect Struct 를 만든다.
+    logstash-timestamp — @timestamp 를 Logstash 가 ES 에 쓰던 형식(UTC, 밀리초 3자리, Z)으로 다시 쓴다.
+    timestamp-not-today — @timestamp 의 KST 날짜가 레코드 시각의 KST 날짜와 다르면 true 인 Predicate(Filter 와 함께 쓴다).
+    key-value-array    — 지정 Map 필드를 [{key, value:{*_value}}] 배열로 바꾼다 (applog ruby 필터 대체).
+    field-default      — 중첩 경로가 비면 기본값을 넣고 정수로 바꾼다 (Logstash mutate add_field + convert 재현).
+    field-condition    — 필드 값 조건(missing/exists/equals/regex/contains, AND)이 참이면 true 인 Predicate(Filter 와 함께 쓴다).
+    drop-rule          — 매핑 충돌 예외용 RecordDrop(레코드 버림)·FieldRemove(중첩 필드 지움). 버린 건수를 org-drop 로그로 남긴다.
+    dlq-replay         — DLQ 재처리 커넥터 체인 맨 앞에 두어 DLQ 헤더로 원래 토픽·파티션·오프셋을 되살린다(원래 ES 문서 ID 로 재적재).
+
+  빌드, 배포 절차와 클래스명, 설정 규칙은 README.md 를 본다.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>com.example.kafka.connect</groupId>
+  <artifactId>kafka-connect-smt</artifactId>
+  <version>1.0.0</version>
+  <packaging>pom</packaging>
+  <name>ORG Kafka Connect SMT</name>
+
+  <modules>
+    <module>fixed-schema-json</module>
+    <module>date-sharded-topic</module>
+    <module>logstash-timestamp</module>
+    <module>timestamp-not-today</module>
+    <module>key-value-array</module>
+    <module>field-default</module>
+    <module>field-condition</module>
+    <module>drop-rule</module>
+    <module>dlq-replay</module>
+  </modules>
+
+  <properties>
+    <maven.compiler.source>17</maven.compiler.source>
+    <maven.compiler.target>17</maven.compiler.target>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+
+    <!--
+      Connect 워커가 제공하는 API. 런타임 이미지와 맞춘다.
+      cp-kafka-connect:7.9.2 는 Kafka 3.9.x 기반이다.
+      ⚠️ 이 값을 올리기 전에 워커 이미지 태그를 먼저 확인한다 — 워커보다 높으면
+         플러그인이 에러 없이 스캔에서 탈락한다.
+    -->
+    <kafka.version>3.9.1</kafka.version>
+    <junit.version>5.10.2</junit.version>
+
+    <!-- 빌드 추적용. build.sh 가 -Dgit.commit=<sha> 로 덮어쓴다. -->
+    <git.commit>unknown</git.commit>
+  </properties>
+
+  <build>
+    <pluginManagement>
+      <plugins>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-surefire-plugin</artifactId>
+          <version>3.2.5</version>
+        </plugin>
+        <!--
+          SMT 는 Transformation 인터페이스에 version() 이 없어(Kafka 3.9 기준)
+          REST /connector-plugins 로 버전을 알 수 없다. 파드에 어떤 빌드가 들어갔는지
+          확인할 유일한 수단이 MANIFEST 이므로 버전과 커밋을 반드시 남긴다:
+            unzip -p <jar> META-INF/MANIFEST.MF
+        -->
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-jar-plugin</artifactId>
+          <version>3.4.1</version>
+          <configuration>
+            <archive>
+              <manifestEntries>
+                <Implementation-Title>${project.artifactId}</Implementation-Title>
+                <Implementation-Version>${project.version}</Implementation-Version>
+                <Implementation-Vendor>ORG</Implementation-Vendor>
+                <Git-Commit>${git.commit}</Git-Commit>
+                <Built-Against-Kafka>${kafka.version}</Built-Against-Kafka>
+              </manifestEntries>
+            </archive>
+          </configuration>
+        </plugin>
+      </plugins>
+    </pluginManagement>
+  </build>
+</project>

@@ -1,0 +1,14 @@
+data_dir: "/var/lib/vector"
+
+sources:
+  dummy_logs:
+    type: demo_logs  # 'dummy' 대신 공식 타입인 'demo_logs'를 사용합니다.
+    format: json     # 생성할 가짜 로그의 포맷을 지정합니다 (json, syslog, apache_common 등)
+    interval: 1.0    # 1초마다 한 번씩 로그를 발생시킵니다.
+
+sinks:
+  console_output:
+    type: console
+    inputs: ["dummy_logs"]
+    encoding:
+      codec: json

@@ -1,0 +1,22 @@
+{{- /*
+워커 Deployment 용 PodDisruptionBudget. values 의 podDisruptionBudget.enabled=true 일 때만 렌더한다.
+selector 는 Deployment 와 같은 selectorLabels(name + instance)다. Job·CronJob 파드는 이 라벨이 없어 잡히지 않는다.
+replicas 1 릴리스에는 켜지 않는다(values 주석 참고).
+*/}}
+{{- if .Values.podDisruptionBudget.enabled }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "kafka-connect.fullname" . }}
+  labels:
+    {{- include "kafka-connect.labels" . | nindent 4 }}
+spec:
+  {{- if hasKey .Values.podDisruptionBudget "minAvailable" }}
+  minAvailable: {{ .Values.podDisruptionBudget.minAvailable }}
+  {{- else }}
+  maxUnavailable: {{ .Values.podDisruptionBudget.maxUnavailable }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "kafka-connect.selectorLabels" . | nindent 6 }}
+{{- end }}
