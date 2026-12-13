@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.example.kafka.connect</groupId>
+    <artifactId>kafka-connect-smt</artifactId>
+    <version>1.0.0</version>
+  </parent>
+
+  <artifactId>field-default</artifactId>
+  <packaging>jar</packaging>
+  <name>Field default SMT</name>
+  <description>
+    점 표기 중첩 경로(예: app.sdk_version_code)가 비어 있으면 기본값을 넣고(중간 객체가 없으면 만든다),
+    그 뒤 값을 정수로 바꾼다. Logstash 의 mutate add_field + mutate convert => integer 두 단계를 재현한다.
+    default 를 빼면 값이 참일 때만 integer 또는 boolean 으로 바꾼다(Logstash if [f] { mutate convert }).
+  </description>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.apache.kafka</groupId>
+      <artifactId>connect-api</artifactId>
+      <version>${kafka.version}</version>
+      <scope>provided</scope>
+    </dependency>
+
+    <!-- 체인 테스트(LogstashTimestamp → FieldDefault → DateShardedTopic) 용. 테스트 스코프라 jar 에 들어가지 않는다. -->
+    <dependency>
+      <groupId>com.example.kafka.connect</groupId>
+      <artifactId>logstash-timestamp</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.example.kafka.connect</groupId>
+      <artifactId>date-sharded-topic</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+
+    <dependency>
+      <groupId>org.apache.kafka</groupId>
+      <artifactId>connect-transforms</artifactId>
+      <version>${kafka.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <!-- Logstash 대조표를 워커와 같은 방식(JsonConverter, schemas.enable=false)으로 읽는다. -->
+    <dependency>
+      <groupId>org.apache.kafka</groupId>
+      <artifactId>connect-json</artifactId>
+      <version>${kafka.version}</version>
+      <scope>test</scope>
+    </dependency>
+
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <!-- 파일명 고정 이유는 fixed-schema-json/pom.xml 참조. 워커 이미지 Dockerfile 이 이 이름으로 복사한다. -->
+    <finalName>field-default</finalName>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+      </plugin>
+    </plugins>
+  </build>
+</project>

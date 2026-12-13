@@ -1,0 +1,9 @@
+apiVersion: v2
+name: gke_vector
+description: A Helm chart for gke vector
+type: application
+version: 0.1.0
+dependencies:
+  - name: vector
+    version: "0.50.0" 
+    repository: "https://helm.vector.dev"

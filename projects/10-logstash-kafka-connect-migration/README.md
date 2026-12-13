@@ -75,6 +75,18 @@ ES 날짜 매핑 충돌은 템플릿 수정, reindex, alias 교체 후 DLQ 2,442
 
 전용 노드풀과 기존 VM 비용을 비교한 예상 순절감액은 월 약 $236~360입니다. VM 철거와 공용 노드풀 축소를 전제로 한 산정치이며 실제 청구 비용 절감으로 집계하지 않았습니다.
 
+## 공개 코드와 검토 순서
+
+| 설명한 판단 | 구현·테스트 근거 |
+| --- | --- |
+| Logstash와 형식 호환, 시계에 의존하지 않는 재처리 | [SMT 9개 모듈과 테스트](smt/README.md) |
+| 같은 목적지 커넥터의 설정 일치 | [lint와 합성 DLQ 진단 테스트](tools/README.md) |
+| ConfigMap 변경 감지와 커넥터 등록 Job | [운영 Helm 차트](helm/kafka-connect/README.md) |
+| 자정 테이블 생성 지연 대응 | [BigQuery 사전 생성 CronJob](helm/kafka-connect/templates/cronjob-bq-precreate.yaml) |
+| DLQ의 원래 좌표와 문서 ID 복원 | [DlqReplay](smt/dlq-replay/src/main/java/com/example/kafka/connect/smt/DlqReplay.java) |
+
+운영 당시 테스트 685개와 공개 스냅샷의 실행 수는 다르다. 후속 모듈도 포함돼 있으며, 빠진 업무 로그를 읽던 체인 테스트는 합성 입력으로 대체했다. 사내 릴리스 해석기에 의존하는 DLQ 실행 래퍼는 제외했다. 장애 시험의 ‘저장소 문서 중복 0’은 같은 ID로 덮어쓴 결과이며, 전체 파이프라인의 exactly-once 보장을 의미하지 않는다.
+
 ## 사용 기술
 
 Kafka Connect, Java, JUnit, Elasticsearch, BigQuery, GCS, GKE, Helm, ArgoCD, Workload Identity, OpenTelemetry JMX, ClickStack, Python, Docker Compose

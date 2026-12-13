@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Values.vectorConfigMapName }}
+data:
+  # .Values.vectorConfigPath 경로에 있는 파일을 읽어와서 들여쓰기(nindent) 적용
+  vector.yaml: |
+{{ .Files.Get .Values.vectorConfigPath | indent 4 }}

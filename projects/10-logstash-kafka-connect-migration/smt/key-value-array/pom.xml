@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.example.kafka.connect</groupId>
+    <artifactId>kafka-connect-smt</artifactId>
+    <version>1.0.0</version>
+  </parent>
+
+  <artifactId>key-value-array</artifactId>
+  <packaging>jar</packaging>
+  <name>Key/value array SMT</name>
+  <description>
+    schemaless JSON(Map) 의 지정 필드(Map)를 [{key, value:{int_value|float_value|boolean_value|string_value}}]
+    배열로 바꾼다. Logstash applog ruby 필터(BigQuery repeated struct 형태)를 Connect 로 옮긴 것이다.
+  </description>
+
+  <properties>
+    <!--
+      🔴 이 모듈을 쓰는 워커(service-b)는 cp-kafka-connect:7.5.4 = Kafka 3.5.x 다.
+         부모의 kafka.version(3.9.1, service-c 7.9.2 기준)으로 빌드하면 워커보다 높아져
+         플러그인 스캔에서 에러 없이 탈락할 수 있다. 워커 중 가장 낮은 버전에 맞춘다.
+         (Transformation 인터페이스는 3.5~3.9 사이 바뀌지 않아 7.9.2 워커에서도 로드된다)
+    -->
+    <kafka.version>3.5.2</kafka.version>
+    <!--
+      🔴 cp-kafka-connect 7.5.4 이미지는 JDK 11(Zulu 11.0.22, 실측)이다. 부모의 17 로 빌드하면
+         class file version 61 이라 워커가 읽지 못하고, 플러그인 스캔에서 빠져
+         "Class ... could not be found" 로만 드러난다(2026-11-11 실제 발생).
+    -->
+    <maven.compiler.source>11</maven.compiler.source>
+    <maven.compiler.target>11</maven.compiler.target>
+    <maven.compiler.release>11</maven.compiler.release>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.apache.kafka</groupId>
+      <artifactId>connect-api</artifactId>
+      <version>${kafka.version}</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <!-- 파일명에 버전을 넣지 않는다. ConfigMap 키와 initContainer 가 이 이름을 참조한다. -->
+    <finalName>key-value-array</finalName>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+      </plugin>
+    </plugins>
+  </build>
+</project>

@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.example.kafka.connect</groupId>
+    <artifactId>kafka-connect-smt</artifactId>
+    <version>1.0.0</version>
+  </parent>
+
+  <artifactId>field-condition</artifactId>
+  <packaging>jar</packaging>
+  <name>Field condition predicate</name>
+  <description>
+    점 표기 중첩 경로의 값으로 판정하는 Predicate. 조건 여러 개를 AND 로 묶는다(missing/exists/equals/regex/contains).
+    표준 org.apache.kafka.connect.transforms.Filter 와 함께 써서 Logstash 의 "if 조건 { drop {} }" 를 대체한다.
+    참/거짓 규칙은 Logstash 7.10.2·8.9.1 조건식 실행 결과와 같다. 현재 시각은 쓰지 않는다.
+  </description>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.apache.kafka</groupId>
+      <artifactId>connect-api</artifactId>
+      <version>${kafka.version}</version>
+      <scope>provided</scope>
+    </dependency>
+
+    <!-- 체인 테스트(Filter(FieldCondition) → LogstashTimestamp → DateShardedTopic) 용. 테스트 스코프라 jar 에 들어가지 않는다. -->
+    <dependency>
+      <groupId>com.example.kafka.connect</groupId>
+      <artifactId>logstash-timestamp</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.example.kafka.connect</groupId>
+      <artifactId>date-sharded-topic</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+
+    <dependency>
+      <groupId>org.apache.kafka</groupId>
+      <artifactId>connect-transforms</artifactId>
+      <version>${kafka.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <!-- Logstash 대조표를 워커와 같은 방식(JsonConverter, schemas.enable=false)으로 읽는다. -->
+    <dependency>
+      <groupId>org.apache.kafka</groupId>
+      <artifactId>connect-json</artifactId>
+      <version>${kafka.version}</version>
+      <scope>test</scope>
+    </dependency>
+
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <!-- 파일명 고정 이유는 fixed-schema-json/pom.xml 참조. 워커 이미지 Dockerfile 이 이 이름으로 복사한다. -->
+    <finalName>field-condition</finalName>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+      </plugin>
+    </plugins>
+  </build>
+</project>

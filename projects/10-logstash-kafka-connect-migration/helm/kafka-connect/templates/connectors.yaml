@@ -1,0 +1,163 @@
+{{- /*
+커넥터 설정을 Git 에 두고 ArgoCD sync 시 Connect REST 로 반영한다.
+
+REST 로 직접 POST 해서 끝내면 Git 과 실물이 갈라진다. values 의 `connectors` 맵이
+유일한 소스이고, sync-wave로 순서를 정한 일반 Job이 그것을 그대로 밀어 넣는다.
+
+주의: PUT /connectors/<name>/config 는 **전체 교체**다. 일부만 보내면 나머지 설정이
+사라지므로 항상 설정 전체를 보낸다(ConfigMap 파일 단위가 곧 전체다).
+*/}}
+{{- if .Values.connectors }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "kafka-connect.fullname" . }}-connectors
+  labels:
+    {{- include "kafka-connect.labels" . | nindent 4 }}
+data:
+  {{- range $name, $cfg := .Values.connectors }}
+  {{ $name }}.json: |
+    {{- $cfg | toJson | nindent 4 }}
+  {{- end }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "kafka-connect.fullname" . }}-register
+  labels:
+    {{- include "kafka-connect.labels" . | nindent 4 }}
+  annotations:
+    # ArgoCD 훅으로 두지 않는다. 훅 리소스는 diff 대상에서 제외돼(status: null)
+    # 커넥터 설정이 바뀌어도 OutOfSync 로 뜨지 않고, 리소스를 개별 선택해 sync 하면
+    # 영원히 실행되지 않는다. 일반 리소스로 두고 아래 checksum 으로 변경을 드러낸다.
+    #
+    # sync-wave 1 = Deployment(기본 0)가 Healthy 해진 뒤 실행. PostSync 훅이 하던
+    # 순서 보장을 대신한다.
+    argocd.argoproj.io/sync-wave: "1"
+    # Job 의 spec.template / spec.selector 는 immutable 이라 일반 apply 로는
+    # 갱신할 수 없다. 그런데 Replace=true 만으로는 부족하다 — ArgoCD 가
+    # `kubectl replace` 를 호출하는데, Job 의 selector 는 컨트롤러가 자동 생성한
+    # controller-uid 라 매니페스트에 없고, 그래서 replace 가 이렇게 거부된다:
+    #
+    #   Job.batch "...-register" is invalid:
+    #     spec.selector: Required value
+    #     spec.selector: Invalid value: null: field is immutable
+    #     spec.template: field is immutable
+    #
+    # Force=true 를 함께 줘야 `replace --force` 가 되어 삭제 후 재생성한다.
+    # 이름을 고정한 채 갱신할 수 있고, Job 은 항상 1개만 유지된다.
+    argocd.argoproj.io/sync-options: Replace=true,Force=true
+    checksum/connectors: {{ .Values.connectors | toJson | sha256sum }}
+spec:
+  backoffLimit: 5
+  # ttlSecondsAfterFinished 를 쓰지 않는다. 훅이 아니라 추적되는 리소스이므로
+  # TTL 로 사라지면 ArgoCD 가 "있어야 할 리소스가 없다"고 보고 재생성하려 든다.
+  # 완료된 Job 1개는 그대로 남겨 마지막 등록 결과를 볼 수 있게 한다.
+  template:
+    metadata:
+      labels:
+        {{- include "kafka-connect.jobPodLabels" (dict "ctx" . "component" "register") | nindent 8 }}
+      annotations:
+        # pod template 에도 넣어야 스펙이 실제로 달라진다 - 설정이 바뀌면
+        # ArgoCD 가 OutOfSync 로 표시하고, sync 하면 Job 이 다시 돈다.
+        checksum/connectors: {{ .Values.connectors | toJson | sha256sum }}
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: register
+          image: {{ .Values.connectorRegistrar.image | default "curlimages/curl:8.11.1" }}
+          command: ['sh', '-c']
+          args:
+            - |
+              set -eu
+              SVC=http://{{ include "kafka-connect.fullname" . }}:{{ .Values.servicePort }}
+
+              # 워커가 뜨고 플러그인 스캔이 끝날 때까지 기다린다.
+              i=0
+              until curl -sf "$SVC/connectors" >/dev/null 2>&1; do
+                i=$((i+1))
+                [ "$i" -gt 60 ] && echo "connect 응답 없음 — 중단" && exit 1
+                echo "waiting for connect... ($i)"
+                sleep 5
+              done
+
+              # 🔴 ConfigMap 볼륨은 최종적 일관성이다. Job 이 ConfigMap 갱신과 같은
+              #    순간에 뜨면 **옛 내용을 마운트**한다.
+              #    실측(2026-09-10, ES 싱크 추가 배포): 새 커넥터 파일이 없는 채로
+              #    `for f in /connectors/*.json` 이 GCS 하나만 돌고 exit 0 으로 끝났다.
+              #    Job 은 Completed, 신규 커넥터는 미등록 — 실패 신호가 전혀 없었다.
+              #    그래서 "몇 개를 등록해야 하는가"를 values 에서 주입해 대조한다.
+              EXPECTED_NAMES="{{ range $n, $_ := .Values.connectors }}{{ $n }} {{ end }}"
+              EXPECTED_N=$(echo $EXPECTED_NAMES | wc -w | tr -d " ")
+
+              i=0
+              while :; do
+                missing=""
+                for n in $EXPECTED_NAMES; do
+                  [ -f "/connectors/$n.json" ] || missing="$missing $n"
+                done
+                [ -z "$missing" ] && break
+                i=$((i+1))
+                if [ "$i" -gt 18 ]; then
+                  echo "!! ConfigMap 에 없는 커넥터:$missing"
+                  echo "   (기대 $EXPECTED_N 개 / 실제 $(ls /connectors/*.json 2>/dev/null | wc -l) 개)"
+                  echo "   ConfigMap 이 갱신됐는지 확인하고 Job 을 재실행할 것"
+                  exit 1
+                fi
+                echo "ConfigMap 반영 대기...($i)$missing"
+                sleep 5
+              done
+              echo "커넥터 $EXPECTED_N 개 확인:$EXPECTED_NAMES"
+
+              rc=0
+              ok=0
+              for f in /connectors/*.json; do
+                n=$(basename "$f" .json)
+                cls=$(sed -n 's/.*"connector.class"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$f")
+
+                # 플러그인이 실제로 로드됐는지 먼저 본다. jar 의 JDK 버전이 베이스
+                # 이미지보다 높으면 에러 없이 스캔에서 탈락하므로, 이 확인이 없으면
+                # 등록 실패 원인을 찾기 어렵다.
+                if ! curl -s "$SVC/connector-plugins" | grep -q "$cls"; then
+                  echo "!! plugin 미인식: $cls (initContainer 다운로드/plugin.path 확인)"
+                  rc=1
+                  continue
+                fi
+
+                echo "-> $n ($cls)"
+                # -f 를 쓰지 않는다. -f 는 4xx/5xx 에서 본문을 버리는데, Connect 는
+                # 잘못된 설정에 400 + 어느 키가 왜 틀렸는지를 본문에 담아 보낸다
+                # (PUT /config 는 생성 전에 ConfigDef 검증을 한다 — 실측).
+                # 그 메시지를 버리면 로그에 "등록 실패" 한 줄만 남아 원인을 못 찾는다.
+                code=$(curl -s -o /tmp/resp.json -w '%{http_code}' \
+                       -X PUT -H 'Content-Type: application/json' \
+                       --data @"$f" "$SVC/connectors/$n/config")
+                case "$code" in
+                  2*)
+                    ok=$((ok+1))
+                    ;;
+                  *)
+                    echo "!! 등록 실패: $n (HTTP $code)"
+                    head -c 2000 /tmp/resp.json | sed 's/^/   /'
+                    echo ""
+                    rc=1
+                    ;;
+                esac
+              done
+
+              # 개수가 맞는지 마지막으로 확인한다. 여기까지 와서 rc=0 이어도
+              # 등록 수가 모자라면 실패로 처리해야 조용한 실패가 안 생긴다.
+              if [ "$ok" -ne "$EXPECTED_N" ]; then
+                echo "!! $EXPECTED_N 개 기대, $ok 개만 등록됨"
+                rc=1
+              fi
+              echo "등록 완료: $ok/$EXPECTED_N"
+              exit $rc
+          volumeMounts:
+            - name: connectors
+              mountPath: /connectors
+      volumes:
+        - name: connectors
+          configMap:
+            name: {{ include "kafka-connect.fullname" . }}-connectors
+{{- end }}

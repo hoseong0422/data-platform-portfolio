@@ -94,6 +94,23 @@ Orca 플러그인에서는 최근 맥락과 검색 결과, 상세 내용을 표�
 
 조회에는 사람의 UI 이용과 에이전트 호출이 섞여 있습니다. 666건도 사람의 열람 횟수나 생산성 향상 수치로 볼 수 없습니다. 검색 결과가 있다는 사실 역시 답변의 유용성을 보장하지 않습니다.
 
+## 공개 코드와 검토 순서
+
+| 주장 | 구현과 회귀 검증 |
+| --- | --- |
+| 명시된 작업 키·같은 줄의 되돌림 근거만 연결 | [extract.py](server/src/contexthub/extract.py), [test_extract.py](server/tests/test_extract.py) |
+| 근거 상태를 가진 맥락 생성과 PR 범위 도구 | [agent.py](server/src/contexthub/agent.py), [test_agent.py](server/tests/test_agent.py) |
+| revision과 현재 공개본 분리, 한국어 검색 | [store.py](server/src/contexthub/store.py), [migrations](server/migrations), [test_store.py](server/tests/test_store.py) |
+| 발췌 허용 목록과 hook·서버 마스킹 일치 | [client 안내](client/README.md), [test_redaction.py](server/tests/test_redaction.py) |
+| 채택한 Slack 논의만 MCP로 반환 | [test_slack_mcp.py](server/tests/test_slack_mcp.py) |
+| 단일 파드·PVC·Recreate | [Helm Deployment](helm/contexthub/templates/deployment.yaml) |
+
+[서버 실행·검증 안내](server/README.md)에 의존성과 테스트 범위를 정리했습니다. 내부 검색 평가 질의와 운영 DB는 제외했습니다. 공개 단위 테스트 통과와 운영 스냅샷 66건의 검색 평가는 별개의 근거입니다.
+
+### 조회 수 해석
+
+총 1,589건에서 일괄 호출 923건을 뺀 666건과, 검색 호출 273건을 분모로 한 결과 없음 11건은 서로 다른 지표입니다. 이용자 2명은 PR 작성자 3명과도 다릅니다. 검색 결과 존재, 에이전트 호출, 사람의 재사용과 생산성 개선을 같은 효과로 합치지 않았습니다.
+
 ## 남은 작업
 
 - 백업과 복구 체계는 첨부 자료에서 구현 완료를 확인하지 못했습니다. 단일 파드 운영의 가용성 제약도 남아 있습니다.

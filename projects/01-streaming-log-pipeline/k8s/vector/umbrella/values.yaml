@@ -1,0 +1,70 @@
+# 1. 템플릿에서 읽을 실제 Vector 설정 파일 경로 지정
+vectorConfigPath: "configs/vector.yaml"
+vectorConfigMapName: "vector-config"
+
+# 2. PriorityClass 설정
+# GKE 환경은 system-node-critical 사용 불가 → 데이터 파이프라인 전용 PriorityClass 를
+# Vector 와 함께 배포해서 일반 워크로드보다 우선순위 보장
+priorityClass:
+  create: true
+  name: data-pipeline-critical
+  value: 1000000  # 일반 App(0) 보다 높고 System(20억) 보다 낮음
+  globalDefault: false
+  description: "Vector 등 데이터 누락 방지가 필수적인 파이프라인 워크로드용"
+
+# 3. Vector 공식 차트(Sub-chart) 설정 오버라이드
+vector:
+  namespace: vector
+
+  role: "Agent"
+
+  podPriorityClassName: data-pipeline-critical
+
+  image:
+    repository: docker.io/timberio/vector
+    pullPolicy: IfNotPresent
+
+  rbac:
+    create: true
+
+  serviceAccount:
+    create: true
+
+  resources: 
+    requests:
+      cpu: 200m
+      memory: 256Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+
+  persistence:
+    enabled: true # Agent(DaemonSet) 역할이므로 PVC 기반 저장은 사용하지 않음
+    hostPath:
+      enabled: true
+      # 파드가 재시작되어도 노드 디스크에 체크포인트를 남겨 중복/유실을 방지하는 경로
+      path: "/var/lib/vector" 
+
+  podSecurityContext:
+    fsGroup: 0
+    runAsUser: 0
+
+  service:
+    enabled: false
+
+  serviceHeadless:
+    enabled: false    
+
+
+  existingConfigMaps: 
+    - "vector-config"
+  
+  dataDir: "/var/lib/vector"
+  
+  # 포트 개방이 필요하다면 여기에 작성
+  # containerPorts:
+  #   - name: statsd
+  #     containerPort: 8125
+  #     protocol: UDP
+
+  

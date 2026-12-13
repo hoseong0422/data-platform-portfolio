@@ -1,0 +1,22 @@
+# 선택 기능을 렌더링해 검토하는 예시. 실제 배포 값이 아니다.
+replicaCount: 2
+connectors:
+  events-es:
+    connector.class: io.aiven.kafka.connect.opensearch.OpensearchSinkConnector
+    topics: events
+    tasks.max: "1"
+    connection.url: http://elasticsearch.example:9200
+    errors.tolerance: all
+    errors.deadletterqueue.topic.name: dlq-events-es
+    errors.deadletterqueue.context.headers.enable: "true"
+bqTablePrecreate:
+  enabled: true
+  project: analytics-project
+  tables:
+    - dataset: example_events
+      prefix: events
+jmxExporter:
+  enabled: true
+podDisruptionBudget:
+  enabled: true
+  maxUnavailable: 1

@@ -1,0 +1,30 @@
+{{- /*
+빌드한 플러그인 jar(SMT 등)를 ConfigMap 으로 파드에 전달한다.
+
+Aiven/Confluent 커넥터처럼 공개 릴리스가 있는 것은 initContainer 가 받아오면 되지만,
+사내에서 빌드한 SMT jar 는 받아올 곳이 없다. jar 가 수십 KB 수준이면 ConfigMap 이
+가장 단순하다(추가 인프라 0, GitOps 자체완결).
+
+⚠️ ConfigMap 전체 크기 상한은 1 MiB 다. 그보다 커지면 커스텀 이미지나
+   아티팩트 저장소로 옮겨야 한다.
+
+⚠️ 이 볼륨을 plugin.path 로 직접 쓰지 말 것. ConfigMap 볼륨은 `..data` 심볼릭 링크
+   구조라 스캔 동작이 다르다. initContainer 에서 **emptyDir 의 커넥터 디렉터리로
+   복사**해서 쓴다(values 의 initContainers 참고).
+
+values 예:
+  pluginFiles:
+    date-sharded-topic.jar: <base64>
+*/}}
+{{- if .Values.pluginFiles }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "kafka-connect.fullname" . }}-plugins
+  labels:
+    {{- include "kafka-connect.labels" . | nindent 4 }}
+binaryData:
+  {{- range $name, $b64 := .Values.pluginFiles }}
+  {{ $name }}: {{ $b64 | quote }}
+  {{- end }}
+{{- end }}

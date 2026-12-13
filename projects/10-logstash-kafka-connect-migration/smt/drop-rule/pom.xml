@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.example.kafka.connect</groupId>
+    <artifactId>kafka-connect-smt</artifactId>
+    <version>1.0.0</version>
+  </parent>
+
+  <artifactId>drop-rule</artifactId>
+  <packaging>jar</packaging>
+  <name>Drop rules (record drop, nested field remove) with drop log</name>
+  <description>
+    ES 매핑 충돌 예외 처리용 SMT 두 개와 드랍 로그.
+      RecordDrop       — 레코드를 버린다(표준 Filter 와 같고, 버린 건수를 워커 로그로 남긴다).
+      FieldRemove      — 점 표기 중첩 경로의 필드를 지운다(표준 ReplaceField 는 최상위만 지운다).
+    둘 다 조건은 Connect 의 transforms.&lt;별칭&gt;.predicate(FieldCondition 등)로 건다.
+    버린 건수는 "org-drop" 로 시작하는 INFO 로그로 남겨 ClickStack 에서 커넥터별·규칙별로 센다.
+  </description>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.apache.kafka</groupId>
+      <artifactId>connect-api</artifactId>
+      <version>${kafka.version}</version>
+      <scope>provided</scope>
+    </dependency>
+    <!-- 워커가 제공한다(cp 7.9.2: /usr/share/java/kafka/slf4j-api-1.7.36.jar). Connect 는 org.slf4j 를 플러그인 격리에서 뺀다. -->
+    <dependency>
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-api</artifactId>
+      <version>1.7.36</version>
+      <scope>provided</scope>
+    </dependency>
+
+    <!-- 로그 캡처: 워커와 같은 slf4j-reload4j 1.7.36 바인딩으로 실제 레벨·로거·MDC·패턴 출력을 본다. -->
+    <dependency>
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-reload4j</artifactId>
+      <version>1.7.36</version>
+      <scope>test</scope>
+    </dependency>
+
+    <!-- app_log-es 체인 테스트용. 테스트 스코프라 jar 에 들어가지 않는다. -->
+    <dependency>
+      <groupId>com.example.kafka.connect</groupId>
+      <artifactId>field-condition</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.example.kafka.connect</groupId>
+      <artifactId>timestamp-not-today</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.example.kafka.connect</groupId>
+      <artifactId>logstash-timestamp</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.example.kafka.connect</groupId>
+      <artifactId>date-sharded-topic</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.kafka</groupId>
+      <artifactId>connect-transforms</artifactId>
+      <version>${kafka.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.kafka</groupId>
+      <artifactId>connect-json</artifactId>
+      <version>${kafka.version}</version>
+      <scope>test</scope>
+    </dependency>
+
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <!-- 파일명 고정 이유는 fixed-schema-json/pom.xml 참조. 워커 이미지 Dockerfile 이 이 이름으로 복사한다. -->
+    <finalName>drop-rule</finalName>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+      </plugin>
+    </plugins>
+  </build>
+</project>

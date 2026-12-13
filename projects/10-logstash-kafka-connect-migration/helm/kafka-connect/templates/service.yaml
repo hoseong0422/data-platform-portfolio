@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "kafka-connect.fullname" . }}
+  labels:
+    {{- include "kafka-connect.labels" . | nindent 4 }}
+spec:
+  type: {{ .Values.service.type }}
+  ports:
+    - port: {{ .Values.service.port }}
+      # 숫자 포트를 쓴다. 이름을 쓰면 deployment 의 컨테이너 포트 이름
+      # (하드코딩 "kafka-connect")과 맞아야 하는데, fullname 은 릴리스마다
+      # 달라져 어긋난다. 게다가 포트 이름은 15자 제한이라
+      # 릴리스 이름이 길면 Service 생성 자체가 실패한다.
+      targetPort: {{ .Values.servicePort }}
+      protocol: TCP
+      name: http
+  selector:
+    {{- include "kafka-connect.selectorLabels" . | nindent 4 }}

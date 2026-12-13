@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}#{{ b.number }} {{ b.title }} · ContextHub{% endblock %}
+{% macro comment_item(c) %}
+<div class="cmt">
+  <span class="badge {{ COMMENT_STATES[c.status][1] }}">{{ COMMENT_STATES[c.status][0] }}</span>
+  <span class="small muted">{{ c.author_email }} · {{ c.created_at[:16]|replace("T", " ") }}</span>
+  <div>{{ c.body }}</div>
+  {% if c.result_note %}<div class="small muted">→ {{ c.result_note }}</div>{% endif %}
+  {% if c.status == "pending" and (c.author_email == me or is_owner) %}
+  <form method="post" action="/ui/contexts/{{ b.subject_id }}/comments/{{ c.id }}/dismiss" class="inline">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><button class="link small">닫기</button>
+  </form>
+  {% endif %}
+</div>
+{% endmacro %}
+{% macro comment_form(line_no) %}
+<form method="post" action="/ui/contexts/{{ b.subject_id }}/comments">
+  <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="revision_id" value="{{ cur.id }}">
+  <input type="hidden" name="line_no" value="{{ line_no }}">
+  <textarea name="body" rows="3" maxlength="{{ COMMENT_MAX_CHARS }}" placeholder="이 줄을 어떻게 고치면 좋을지 (최대 {{ COMMENT_MAX_CHARS }}자)"></textarea>
+  <button>코멘트 달기</button>
+</form>
+{% endmacro %}
+
+{% block content %}
+<style>
+  .doc .ln { position: relative; padding: 2px 34px 2px 8px; border-radius: 4px; }
+  .doc .ln:hover { background: var(--bg); }
+  .doc .ln > .md > * { margin: 0; }
+  .doc .ln > .md ul { padding-left: 20px; }
+  .doc .ln details.add { position: absolute; right: 4px; top: 2px; }
+  .doc .ln details.add[open] { position: static; margin: 6px 0; }
+  .doc .ln details.add summary { list-style: none; opacity: .35; } .doc .ln:hover details.add summary { opacity: 1; }
+  .doc .ln details.add summary::-webkit-details-marker { display: none; }
+  .cmt { border-left: 3px solid var(--line); margin: 6px 0 6px 16px; padding: 4px 10px; background: #fff; }
+  form.inline { display: inline; } button.link { border: 0; background: none; color: var(--link); padding: 0; }
+</style>
+
+{% if msg %}<div class="notice">{{ msg }}</div>{% endif %}
+{% if busy %}<div class="notice warn">에이전트가 제출된 코멘트·입력을 반영해 다시 쓰는 중입니다. 잠시 뒤 새로고침하세요.</div>{% endif %}
+
+<p class="small muted">
+  {{ b.full_name }} · <a href="{{ url }}" target="_blank" rel="noopener">PR #{{ b.number }}</a> · 작성 {{ b.author_login }} · 머지 {{ (b.merged_at or "")[:10] }}
+  {% if state %} · <span class="badge {{ STATES[state][1] }}">{{ STATES[state][0] }}</span>{% endif %}
+  {% if source %} · 출처: {{ source }}{% endif %}
+</p>
+{% for r in b.reverted_by %}<div class="notice warn">⚠️ #{{ r.number }} {{ r.title }} 에서 되돌려졌습니다 — 이미 폐기된 결정입니다.</div>{% endfor %}
+{% for r in b.changed_by %}<div class="notice warn">🔄 {{ r.full_name.split("/")[1] }}#{{ r.number }} {{ r.title }} 에서 바뀜: {{ r.what }} <span class="small muted">(에이전트 판정)</span></div>{% endfor %}
+{% if later %}<div class="notice">이후 같은 DAG·테이블·작업 키를 바꾼 PR: {% for r in later %}{{ r.full_name.split("/")[1] }}#{{ r.number }}{% if not loop.last %}, {% endif %}{% endfor %} — 지금 기준은 최신 맥락에서 확인하세요.</div>{% endif %}
+{% if state == "needs_why" and cur.question %}<div class="notice warn"><b>근거 필요</b> — {{ cur.question }}</div>{% endif %}
+{% if state == "trivial" and cur.question %}<div class="notice">사소한 변경으로 판단: {{ cur.question }}</div>{% endif %}
+
+{% if cur %}
+<div class="card doc md">
+  {% for i, line, can in lines %}
+  <div class="ln" id="l{{ i }}">
+    <div class="md">{{ line | markdown | safe }}</div>
+    {% if can %}<details class="add"><summary title="이 줄에 코멘트">💬{% if by_line.get(i) %} {{ by_line[i]|length }}{% endif %}</summary>{{ comment_form(i) }}</details>{% endif %}
+    {% for c in by_line.get(i, []) %}{{ comment_item(c) }}{% endfor %}
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <b>리뷰</b>
+  <p class="muted small">섹션 본문 줄 오른쪽 💬 로 누구나 코멘트를 달 수 있습니다. PR 작성자({{ b.author_login }})가 제출하면 에이전트가 모아서
+     한 번에 반영하고, 코멘트마다 반영 결과를 남깁니다. 한 번에 최대 {{ REVIEW_MAX_COMMENTS }}개를 제출합니다.</p>
+  {% for c in by_line.get(None, []) %}{{ comment_item(c) }}{% endfor %}
+  <details><summary class="small">본문 전체에 대한 코멘트</summary>{{ comment_form("") }}</details>
+  {% if pending %}
+    {% if is_owner %}
+    <form method="post" action="/ui/contexts/{{ b.subject_id }}/review" style="margin-top:10px">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="primary">검토 제출 (코멘트 {{ [pending|length, REVIEW_MAX_COMMENTS]|min }}개{% if pending|length > REVIEW_MAX_COMMENTS %} / 대기 {{ pending|length }}개{% endif %})</button>
+    </form>
+    {% else %}
+    <p class="small muted">제출 대기 {{ pending|length }}개 — 작성자가 제출하면 반영됩니다.</p>
+    {% endif %}
+  {% endif %}
+</div>
+{% else %}
+<div class="card"><p class="muted">노출 중인 맥락이 없습니다.</p></div>
+{% endif %}
+
+{% if is_owner and notes %}
+<div class="card"><b>입력하신 내용 확인</b> <span class="muted small">(에이전트가 기술 주장을 확인한 결과 — 본문에는 들어가지 않습니다)</span>
+  <ul>{% for n in notes %}<li>{{ {"confirmed": "✔︎ 확인됨", "corrected": "✎ 바로잡음", "unverified": "? 확인 못함"}.get(n.verdict, n.verdict) }} {{ n.claim }} — <span class="muted">{{ n.note }}</span></li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+{% if is_owner and cur %}
+<div class="card">
+  <b>{{ "이 변경의 이유를 알려주세요" if state == "needs_why" else "보탤 내용" }}</b>
+  <p class="muted small">적은 내용을 에이전트가 맥락 문장으로 다듬고 기술 용어·주장을 확인해 바로 다시 씁니다.</p>
+  <form method="post" action="/ui/contexts/{{ b.subject_id }}/reason">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <textarea name="text" rows="4" placeholder="예: 서비스 계정 하나를 여러 리소스가 같이 써서 키 유출 위험이 있어 WI 로 바꿨다"></textarea>
+    <p><button class="primary">에이전트에게 반영 요청</button></p>
+  </form>
+  <form method="post" action="/ui/contexts/{{ b.subject_id }}/refresh-body" class="inline"
+        title="머지 뒤 GitHub 에서 PR 제목·본문을 고쳤다면 다시 읽어 맥락을 새로 씁니다. 바뀐 게 없으면 다시 쓰지 않습니다">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><button>PR 본문 다시 읽기</button>
+  </form>
+  <form method="post" action="/ui/contexts/{{ b.subject_id }}/hide" class="inline" onsubmit="return confirm('검색·MCP 에서 내립니다. 계속할까요?')">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="revision_id" value="{{ cur.id }}">
+    <button>공개 내리기</button>
+  </form>
+</div>
+{% endif %}
+
+{% if past %}
+<details class="card"><summary>이전 버전의 코멘트 ({{ past|length }})</summary>
+  {% for c in past %}
+  <div class="small muted" style="margin-top:8px">{% if c.quote %}“{{ c.quote }}”{% else %}본문 전체{% endif %}</div>
+  {{ comment_item(c) }}
+  {% endfor %}
+</details>
+{% endif %}
+
+<details class="card"><summary>버전 이력 ({{ history|length }})</summary>
+<table>
+  <tr><th>버전</th><th>상태</th><th>쓴 쪽</th><th>만든 때</th></tr>
+  {% for h in history %}
+  <tr><td>v{{ h.version }}</td><td>{{ h.status }} · {{ h.action }}</td>
+      <td class="small">{{ "작성자 " ~ h.edited_by if h.source == "author" else "에이전트 (" ~ h.agent_model ~ ")" }} · {{ h.origin }}</td>
+      <td class="small muted">{{ h.created_at }}</td></tr>
+  {% endfor %}
+</table>
+</details>
+{% endblock %}

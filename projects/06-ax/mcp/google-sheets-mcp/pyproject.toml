@@ -1,0 +1,24 @@
+[project]
+name = "google-sheets-mcp"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    # 2.x: 프로토콜 2026-07-28 은 mcp 2.x 에만 있다(1.x 는 2025-11-25 까지). 2.x 는 FastMCP 를
+    # MCPServer 로 rename 하고 `mcp.server.fastmcp` 를 제거하므로 server.py 는 2.x API 로 쓴다.
+    # 하한은 검증한 2.3(TICKET), 상한은 다음 major 경계(3.0)에서 막는다.
+    "mcp>=2.3,<3",
+    "fastapi",
+    "uvicorn[standard]",
+    "google-auth",
+    "google-auth-oauthlib",
+    "google-api-python-client",
+    "redis",
+    "httpx",
+    "pydantic-settings",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["test"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

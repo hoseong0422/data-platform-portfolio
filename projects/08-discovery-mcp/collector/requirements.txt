@@ -1,0 +1,7 @@
+# Discovery Agent v1 — Python 의존성
+# Airflow 환경에 이미 설치된 경우는 추가 설치 불필요.
+PyYAML>=6.0
+sqlglot>=23.0
+google-cloud-bigquery>=3.0
+google-cloud-bigquery-datatransfer>=3.0  # 예약쿼리 DTS config 수집 (collect_scheduled_query_dts)
+google-cloud-storage>=2.0  # 로그 파이프라인 VM 설정 스냅샷 읽기 (collect_log_pipeline)

@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.example.kafka.connect</groupId>
+    <artifactId>kafka-connect-smt</artifactId>
+    <version>1.0.0</version>
+  </parent>
+
+  <artifactId>date-sharded-topic</artifactId>
+  <packaging>jar</packaging>
+  <name>Date sharded topic SMT</name>
+  <description>
+    레코드의 시각 필드로 토픽 이름에 날짜 접미사를 붙인다 (reward_log -> reward_log_20260915).
+
+    BigQuery 싱크는 목적지 테이블을 record.topic() 으로 결정하므로(RecordTableResolver.getRecordTable),
+    이 SMT 가 곧 일자 샤딩 테이블 라우팅이 된다. 커넥터는 손대지 않는다.
+
+    날짜는 반드시 레코드에서 뽑는다. 현재 시각을 쓰면 재처리 때 다른 테이블/다른 insertId 가 되어
+    중복 방지가 깨진다(insertId = topic-partition-offset).
+
+    여러 토픽을 한 테이블로 합칠 때는 partition.blocks 를 반드시 준다. 안 주면 서로 다른 스트림의
+    insertId 가 충돌해 행이 조용히 사라진다.
+  </description>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.apache.kafka</groupId>
+      <artifactId>connect-api</artifactId>
+      <version>${kafka.version}</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.kafka</groupId>
+      <artifactId>connect-transforms</artifactId>
+      <version>${kafka.version}</version>
+      <scope>provided</scope>
+    </dependency>
+
+    <!--
+      SmtChainTest 가 프로덕션과 동일한 체인(insertType -> shard -> fixschema)을
+      실제 로그 샘플로 검증한다. 테스트 스코프라 jar 에는 들어가지 않는다.
+    -->
+    <dependency>
+      <groupId>com.example.kafka.connect</groupId>
+      <artifactId>fixed-schema-json</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <!-- 파일명 고정 이유는 fixed-schema-json/pom.xml 참조. -->
+    <finalName>date-sharded-topic</finalName>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+      </plugin>
+    </plugins>
+  </build>
+</project>

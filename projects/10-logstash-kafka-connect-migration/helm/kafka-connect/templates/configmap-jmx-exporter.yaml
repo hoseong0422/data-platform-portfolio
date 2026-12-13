@@ -1,0 +1,11 @@
+{{- if .Values.jmxExporter.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "kafka-connect.fullname" . }}-jmx-exporter
+  labels:
+    {{- include "kafka-connect.labels" . | nindent 4 }}
+data:
+  jmx-exporter.yaml: |
+    {{- .Values.jmxExporter.config | nindent 4 }}
+{{- end }}

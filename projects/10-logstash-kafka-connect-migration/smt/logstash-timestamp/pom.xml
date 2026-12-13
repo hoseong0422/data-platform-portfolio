@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.example.kafka.connect</groupId>
+    <artifactId>kafka-connect-smt</artifactId>
+    <version>1.0.0</version>
+  </parent>
+
+  <artifactId>logstash-timestamp</artifactId>
+  <packaging>jar</packaging>
+  <name>Logstash timestamp SMT</name>
+  <description>
+    payload 의 @timestamp 를 Logstash 가 ES 에 쓰던 형식(UTC, 밀리초 3자리, Z)으로 다시 쓴다.
+    없으면 Kafka 레코드 타임스탬프로 채운다. 현재 시각은 쓰지 않는다 — 재처리 결정론이 깨진다.
+
+    index 날짜 라우팅은 이 SMT 가 하지 않는다. 뒤에 DateShardedTopic(timezone=UTC)을 붙인다.
+  </description>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.apache.kafka</groupId>
+      <artifactId>connect-api</artifactId>
+      <version>${kafka.version}</version>
+      <scope>provided</scope>
+    </dependency>
+
+    <!-- 체인 테스트(LogstashTimestamp → DateShardedTopic) 용. 테스트 스코프라 jar 에 들어가지 않는다. -->
+    <dependency>
+      <groupId>com.example.kafka.connect</groupId>
+      <artifactId>date-sharded-topic</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.kafka</groupId>
+      <artifactId>connect-transforms</artifactId>
+      <version>${kafka.version}</version>
+      <scope>test</scope>
+    </dependency>
+
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <!-- 파일명 고정 이유는 fixed-schema-json/pom.xml 참조. 워커 이미지 Dockerfile 이 이 이름으로 복사한다. -->
+    <finalName>logstash-timestamp</finalName>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+      </plugin>
+    </plugins>
+  </build>
+</project>

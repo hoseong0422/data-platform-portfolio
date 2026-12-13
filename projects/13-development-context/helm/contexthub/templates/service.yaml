@@ -1,0 +1,18 @@
+{{- /*
+ClusterIP 만. 앱에 인증이 없으므로 외부로 열지 않는다.
+개발자 노트북은 kubectl port-forward 로 붙는다 (hook·MCP 가 127.0.0.1:8765 를 본다).
+*/}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "contexthub.fullname" . }}
+  labels:
+    {{- include "contexthub.labels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "contexthub.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: http
+      port: 8765
+      targetPort: http

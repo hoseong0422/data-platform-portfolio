@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "contexthub.fullname" . }}
+  labels:
+    {{- include "contexthub.labels" . | nindent 4 }}
+data:
+  CONTEXTHUB_REPOS: {{ .Values.config.repos | toJson | quote }}
+  CONTEXTHUB_REPO_AUTHORS: {{ .Values.config.repoAuthors | toJson | quote }}
+  CONTEXTHUB_JIRA_PROJECTS: {{ .Values.config.jiraProjects | toJson | quote }}
+  CONTEXTHUB_GITHUB_HOST: {{ .Values.config.githubHost | quote }}
+  CONTEXTHUB_GITHUB_API: {{ .Values.config.githubApi | quote }}
+  CONTEXTHUB_AGENT_MODEL: {{ .Values.config.agentModel | quote }}
+  CONTEXTHUB_AGENT_EFFORT: {{ .Values.config.agentEffort | quote }}
+  CONTEXTHUB_POLL_INTERVAL_SEC: {{ .Values.config.pollIntervalSec | quote }}
+  CONTEXTHUB_LOG_LEVEL: {{ .Values.config.logLevel | quote }}
+  CONTEXTHUB_PEOPLE: {{ .Values.config.people | toJson | quote }}
+  CONTEXTHUB_GITHUB_LOGINS: {{ .Values.config.githubLogins | toJson | quote }}
+  CONTEXTHUB_PUBLIC_URL: {{ .Values.config.publicUrl | quote }}
+  CONTEXTHUB_SLACK_COLLECT_ENABLED: {{ .Values.config.slackCollectEnabled | quote }}
+  CONTEXTHUB_SLACK_COLLECT_LOGINS: {{ .Values.config.slackCollectLogins | toJson | quote }}
+  CONTEXTHUB_SLACK_COLLECT_HOUR_KST: {{ .Values.config.slackCollectHourKst | quote }}

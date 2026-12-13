@@ -86,6 +86,12 @@ Pool 증설 수치는 분석 보고서에 기록된 결과입니다. 일부 인�
 - MySQL socket timeout 단축과 일부 DAG 실행 시각 변경은 권고 상태입니다.
 - scheduler, triggerer, api-server의 추가 리소스 조정이 남아 있습니다.
 
+## 배치 정책의 코드 근거
+
+[Embulk 태스크 Factory와 2/3 호환 import](code/README.md)를 공개했습니다. job별 requests·limits, 일반/고용량 Pool 라우팅, 노드 선택과 toleration을 확인할 수 있습니다. Factory는 이미지 설정을 DAG 파싱 때마다 DB에서 읽지 않고 실행 시점 Jinja 템플릿으로 평가합니다.
+
+이 두 파일은 서로 다른 검토 스냅샷에서 선별한 근거이며 완성된 Airflow 배포 패키지가 아닙니다. 전환 당시 상태, 노드 사용량과 SQL 렌더 대사는 별도 운영 기록에 근거합니다. 현재 운영 설정값이나 비용 절감률을 코드만으로 재측정한 것으로 표현하지 않았습니다.
+
 ## 사용 기술
 
 Airflow 3, KubernetesExecutor, KubernetesPodOperator, Embulk, BigQuery, GKE, Helm, ArgoCD, Workload Identity, Python, sqlglot, StatsD, OpenTelemetry, ClickStack

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Slack 수집 미리보기 · ContextHub{% endblock %}
+{% block content %}
+<h2>Slack 수집 (미리보기)</h2>
+<div class="notice">봇이 초대된 공개 채널에서 수집 대상자가 참여한 스레드를 매일 {{ hour }}시(KST)에 요약합니다.
+최근 {{ lookback }}일 안에 시작한 스레드에 새 답글이 달리면 다시 요약합니다. 이 화면은 수집 대상자만 봅니다.</div>
+<div class="notice warn"><b>채택하면 팀 전체에 공개됩니다.</b> 채택한 스레드는 ContextHub MCP 검색·자산 이력·Jira 키 조회에
+"Slack 논의" 로 함께 나와 팀원과 그들의 AI 에이전트가 봅니다. 검토 대기·버림은 나오지 않고, 채택을 풀면 바로 빠집니다.</div>
+{% if msg %}<div class="notice warn">{{ msg }}</div>{% endif %}
+
+<p class="small">
+  <a href="/ui/slack">전체 {{ counts.total - counts.none }}</a> ·
+  <a href="/ui/slack?review=pending">검토 대기 {{ counts.pending }}</a> ·
+  <a href="/ui/slack?review=adopted">채택 {{ counts.adopted }}</a> ·
+  <a href="/ui/slack?review=dropped">🗑 휴지통 {{ counts.dropped }}</a> ·
+  남길 것 없음 {{ counts.none }}
+  {% if not trash %}({% if show_all %}<a href="/ui/slack{% if review %}?review={{ review }}{% endif %}">숨기기</a>
+  {% else %}<a href="/ui/slack?all=1{% if review %}&review={{ review }}{% endif %}">보기</a>{% endif %}){% endif %}
+</p>
+{% if trash %}<div class="notice">버린 스레드는 {{ trash_days }}일 동안 여기 있다가 자동으로 지워집니다. 지운 스레드는 새 답글이 달릴 때만 다시 수집됩니다.</div>{% endif %}
+<form method="post" action="/ui/slack/collect" style="margin-bottom:16px">
+  <input type="hidden" name="csrf" value="{{ csrf }}"><button>지금 수집</button>
+  <span class="muted small">
+  {% for r in runs[:1] %}마지막 수집 {{ r.started_at }} — 채널 {{ r.channels }} · 대상 스레드 {{ r.threads_seen }} · 새로 요약 {{ r.summarized }}
+  {% if not r.finished_at %}(진행 중){% endif %}{% if r.error %} · <span style="color:var(--warn)">오류: {{ r.error }}</span>{% endif %}
+  {% else %}아직 수집한 적 없음{% endfor %}
+  </span>
+</form>
+
+<p class="muted small">최근 논의 순 (스레드의 마지막 메시지 시각 역순)</p>
+{% set back = "/ui/slack" ~ ("?" if review or show_all else "") ~ ("review=" ~ review if review else "") ~ ("&" if review and show_all else "") ~ ("all=1" if show_all else "") %}
+{% for r in rows %}
+<div class="card">
+  <div>
+    <span class="badge {{ KINDS[r.kind][1] }}">{{ KINDS[r.kind][0] }}</span>
+    {% if STATUS[r.status] %}<span class="badge muted">{{ STATUS[r.status] }}</span>{% endif %}
+    <span class="badge {{ REVIEW[r.review][1] }}">{{ REVIEW[r.review][0] }}</span>
+    <b><a href="/ui/slack/{{ r.id }}">{{ r.title }}</a></b>
+  </div>
+  <div class="muted small">#{{ r.channel_name }} · 마지막 메시지 {{ r.last_at }} · 시작 {{ r.started_at[:10] }} · 메시지 {{ r.message_count }}
+    {% if r.linked %}· 링크 메시지 {{ r.linked | selectattr("ok") | list | length }}{% endif %}
+    {% if r.share_count %}· 공유 {{ r.share_count }}곳{% endif %}
+    {% if trash and r.days_left is defined %}· <span style="color:var(--warn)">{{ r.days_left }}일 뒤 삭제</span>{% endif %}</div>
+  {% if r.preview %}<div class="summary">{{ r.preview | markdown | safe }}</div>{% endif %}
+  <form method="post" action="/ui/slack/{{ r.id }}/review" style="margin-top:4px">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="back" value="{{ back }}">
+    {% if r.review != "adopted" %}<button name="review" value="adopted" class="primary">채택</button>{% endif %}
+    {% if r.review != "dropped" %}<button name="review" value="dropped">버림</button>{% endif %}
+    {% if r.review != "pending" %}<button name="review" value="pending">{% if trash %}복원{% else %}대기로{% endif %}</button>{% endif %}
+    <a class="small" href="/ui/slack/{{ r.id }}">전체 내용 →</a>
+  </form>
+</div>
+{% else %}
+<p class="muted">{% if trash %}휴지통이 비어 있습니다.{% else %}표시할 스레드가 없습니다.{% endif %}</p>
+{% endfor %}
+{% endblock %}

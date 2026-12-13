@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.example.kafka.connect</groupId>
+    <artifactId>kafka-connect-smt</artifactId>
+    <version>1.0.0</version>
+  </parent>
+
+  <artifactId>dlq-replay</artifactId>
+  <packaging>jar</packaging>
+  <name>DLQ replay — restore original coordinates</name>
+  <description>
+    DLQ 재처리 커넥터의 체인 맨 앞에 두는 SMT.
+      DlqReplay — DLQ 레코드의 __connect.errors.topic/partition/offset 헤더로 레코드의 토픽·파티션·오프셋을 원래 값으로 되돌린다.
+    뒤에 원래 커넥터의 체인을 그대로 두면 ES 문서 ID(topic.partition.offset 전략)가 원래 커넥터가 넣었을 값과 같아지고,
+    DLQ 에 같은 원본이 여러 번 있어도 같은 _id 로 덮어써 한 번만 남는다. 현재 시각은 쓰지 않는다.
+  </description>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.apache.kafka</groupId>
+      <artifactId>connect-api</artifactId>
+      <version>${kafka.version}</version>
+      <scope>provided</scope>
+    </dependency>
+
+    <!-- 체인 테스트(app_log-es, svc-admin blocks 커넥터 체인)용. 테스트 스코프라 jar 에 들어가지 않는다. -->
+    <dependency>
+      <groupId>com.example.kafka.connect</groupId>
+      <artifactId>timestamp-not-today</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.example.kafka.connect</groupId>
+      <artifactId>logstash-timestamp</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.example.kafka.connect</groupId>
+      <artifactId>date-sharded-topic</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.example.kafka.connect</groupId>
+      <artifactId>field-default</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.example.kafka.connect</groupId>
+      <artifactId>field-condition</artifactId>
+      <version>${project.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.kafka</groupId>
+      <artifactId>connect-transforms</artifactId>
+      <version>${kafka.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.kafka</groupId>
+      <artifactId>connect-json</artifactId>
+      <version>${kafka.version}</version>
+      <scope>test</scope>
+    </dependency>
+
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <!-- 파일명 고정 이유는 fixed-schema-json/pom.xml 참조. 워커 이미지 Dockerfile 이 이 이름으로 복사한다. -->
+    <finalName>dlq-replay</finalName>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+      </plugin>
+    </plugins>
+  </build>
+</project>

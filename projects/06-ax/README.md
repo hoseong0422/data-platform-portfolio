@@ -92,6 +92,19 @@ BigQuery MCP는 Domain-Wide Delegation과 Workload Identity를 조합해 키 파
 | 감사 | 접속기록 수집과 GCS 장기 보관 경로 구축, 로그 대조 | 보관 경로 구축을 이미 1~2년 보관한 실적으로 계산하지 않음 |
 | 비용 관리 | 사용량 분석, dry_run 옵션과 한도 초과 표시 구현 | 하드 한도는 자료 기준 미설정, 운영 적용과 절감 효과 검증 필요 |
 
+## 정책을 코드로 검토하기
+
+| 정책·운영 판단 | 공개 코드와 테스트 |
+| --- | --- |
+| 프로젝트 allowlist, dry-run 참조 검사와 SELECT 제한 | [BigQuery MCP](mcp/bigquery-mcp/README.md) |
+| 문서 접근과 만료일·결재 근거를 요구하는 읽기 예외 | [문서 MCP](mcp/google-sheets-mcp/README.md) |
+| PKCE, redirect URI와 토큰 TTL 검증 | 두 서버의 `src/auth.py`, `src/config.py`, `test/` |
+| 카탈로그는 사용자 신원 확인과 고정 서비스 계정 조회를 분리 | [Discovery MCP](../08-discovery-mcp/mcp-server/README.md) |
+
+서버별 접근 정책은 동일하지 않습니다. BigQuery의 빈 프로젝트 allowlist는 차단이지만, 문서 MCP의 공유 드라이브 허용·차단 목록이 모두 비면 제한이 없는 상태입니다. 운영에서 설정한 정책과 코드 기본값을 구분해 읽어야 합니다. 개인 예외도 승인 범위에 따라 달라지며 테스트는 읽기·쓰기, 소유자 도메인, 만료 조건을 나눠 확인합니다.
+
+공개 소스에 job label 코드가 존재하더라도, 74일 비용 분석은 당시 사용자·쿼리·시간 창 매칭으로 수행했습니다. 후속 코드의 존재를 과거 분석 방법으로 바꾸어 적지 않았습니다. 권한 현황 자동 생성 도구와 Atlassian·BookStack 구현은 이번 첨부 코드에 없어 포함하지 않았습니다.
+
 ## 사용 기술
 
 BigQuery, authorized view/dataset, 조직 커스텀 IAM 롤, Terraform, Python, FastMCP, MCP SDK, OAuth, PKCE, Workload Identity, Domain-Wide Delegation, Redis/Valkey, GKE, ArgoCD, Argo Rollouts, Kafka Connect, GCS Parquet
